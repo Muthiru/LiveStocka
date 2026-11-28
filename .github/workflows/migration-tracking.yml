@@ -6,10 +6,16 @@ on:
   pull_request_review_comment:
     types: [created]
 
+permissions:
+  contents: read
+
 jobs:
   track-migration:
     name: Track Migration Progress
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
     
     steps:
       - name: Checkout code
@@ -21,16 +27,16 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
           # Extract migration phase from the pull request title.
-          if echo "$PR_TITLE" | grep -qi "phase.*1\|auth\|clerk"; then
+          if printf '%s' "$PR_TITLE" | grep -qi "phase.*1\|auth\|clerk"; then
             echo "phase=1" >> $GITHUB_OUTPUT
             echo "phase_name=Auth System" >> $GITHUB_OUTPUT
-          elif echo "$PR_TITLE" | grep -qi "phase.*2\|function\|vercel"; then
+          elif printf '%s' "$PR_TITLE" | grep -qi "phase.*2\|function\|vercel"; then
             echo "phase=2" >> $GITHUB_OUTPUT
             echo "phase_name=Database Functions" >> $GITHUB_OUTPUT
-          elif echo "$PR_TITLE" | grep -qi "phase.*3\|composable"; then
+          elif printf '%s' "$PR_TITLE" | grep -qi "phase.*3\|composable"; then
             echo "phase=3" >> $GITHUB_OUTPUT
             echo "phase_name=Composables Update" >> $GITHUB_OUTPUT
-          elif echo "$PR_TITLE" | grep -qi "phase.*4\|integration\|deployment"; then
+          elif printf '%s' "$PR_TITLE" | grep -qi "phase.*4\|integration\|deployment"; then
             echo "phase=4" >> $GITHUB_OUTPUT
             echo "phase_name=Integration & Deployment" >> $GITHUB_OUTPUT
           else
@@ -49,7 +55,7 @@ jobs:
           echo "Phase 4 (Integration): Planned"
       
       - name: Comment with migration info
-        if: github.event_name == 'pull_request' && github.event.action == 'opened' && steps.phase.outputs.phase != 'unknown'
+        if: github.event_name == 'pull_request' && github.event.action == 'opened' && github.event.pull_request.head.repo.fork == false && steps.phase.outputs.phase != 'unknown'
         uses: actions/github-script@v6
         with:
           script: |
@@ -131,9 +137,13 @@ jobs:
     name: Report Migration Status
     runs-on: ubuntu-latest
     if: github.event_name == 'pull_request' && github.event.action == 'opened'
+    permissions:
+      contents: read
+      pull-requests: write
     
     steps:
       - name: Post initial checklist
+        if: github.event.pull_request.head.repo.fork == false
         uses: actions/github-script@v6
         with:
           script: |
