@@ -42,7 +42,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import type { SupabaseClient } from '@supabase/supabase-js'
+import { useBreedingEvents } from '~/composables/useBreedingEvents'
 
 interface ActiveWindow {
   heat_event_id: string
@@ -63,30 +63,32 @@ const loadingMap = ref<Record<string, boolean>>({})
 const formatDate = (s: string | null | undefined) => s ? new Date(s).toLocaleDateString() : '—'
 const formatDateTime = (s: string | null | undefined) => s ? new Date(s).toLocaleString() : '—'
 
-const nuxtApp = useNuxtApp()
-const supabase = (nuxtApp as unknown as { $supabase?: SupabaseClient }).$supabase ?? null
+const { createBreedingEvent } = useBreedingEvents()
 
 const markAsBred = async (w: ActiveWindow) => {
-  if (!confirm(`Mark ${w.cow_name || w.cow_id} as bred now?`)) return
   loadingMap.value[w.heat_event_id] = true
   try {
-    if (!supabase) throw new Error('Supabase client not available')
-    const { error: insertErr } = await supabase.from('breeding_attempts').insert({ cow_id: w.cow_id, attempt_time: new Date().toISOString(), result: 'bred', notes: 'Marked as bred via UI' })
-    if (insertErr) throw insertErr
-    // remove window from list optimistically
-    windows.value = windows.value.filter(x => x.heat_event_id !== w.heat_event_id)
-  } catch (e) {
-    console.error('markAsBred error', e)
-    alert('Failed to mark bred: ' + (e?.message || String(e)))
+    await createBreedingEvent({
+      cow_id: w.cow_id,
+      heat_event_id: w.heat_event_id,
+      method: 'ai',
+      sire_id: null,
+      semen_batch: null,
+      technician: null,
+      bcs: null,
+      cost: null,
+      notes: 'Marked as bred from active breeding windows'
+    })
+  } catch (err) {
+    console.error('Failed to mark as bred:', err)
   } finally {
     loadingMap.value[w.heat_event_id] = false
   }
 }
 
 const { data: windowsData, pending, error: fetchErr } = useAsyncData('active-windows', async () => {
-  if (!supabase) return [] as ActiveWindow[]
-  const { data } = await supabase.from('v_active_breeding_windows').select('*').order('window_start', { ascending: true })
-  return (data || []) as ActiveWindow[]
+  // TODO: Implement active breeding windows API
+  return [] as ActiveWindow[]
 })
 
 watch(windowsData, (newData) => {

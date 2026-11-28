@@ -1,25 +1,29 @@
 <template>
-  <PageContainer size="narrow">
-    <PageHeader title="Add New Cow" subtitle="Enter the details for your new cattle" />
+  <PageContainer size="wide">
+    <div class="mx-auto max-w-5xl">
+      <PageHeader title="Add a cow" subtitle="Create a profile for identification and herd records." />
 
-    <CowForm v-model:form="form" @submit="handleSubmit">
-      <template #actions>
-        <div class="mt-2 space-y-3 sm:mt-4">
-          <div class="flex flex-row justify-between gap-3">
-            <UButton to="/cows" variant="outline" color="neutral">
-              Cancel
-            </UButton>
-            <UButton
-              type="submit"
-              class="bg-green-600 hover:bg-green-700 text-white"
-              :loading="loading"
-            >
-              Save cow
-            </UButton>
+      <CowForm v-model:form="form" @submit="handleSubmit">
+        <template #actions>
+          <div class="sticky bottom-3 z-20 mt-2 flex flex-col gap-3 rounded-2xl border border-stone-200 bg-white/95 p-3 shadow-lg shadow-slate-900/5 backdrop-blur sm:mt-4 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-4">
+            <p class="hidden text-sm text-slate-500 sm:block"><span class="font-semibold text-slate-700">*</span> Required fields. You can complete optional details later.</p>
+            <div class="flex items-center justify-end gap-3">
+              <UButton to="/cows" variant="ghost" color="neutral">
+                Cancel
+              </UButton>
+              <UButton
+                type="submit"
+                class="bg-[#626b4e] text-white hover:bg-[#525b40]"
+                :loading="loading"
+                icon="i-lucide-check"
+              >
+                Save cow
+              </UButton>
+            </div>
           </div>
-        </div>
-      </template>
-    </CowForm>
+        </template>
+      </CowForm>
+    </div>
   </PageContainer>
 </template>
 
@@ -27,8 +31,7 @@
 import { ref, watch } from 'vue'
 import type { CowFormData } from '~/types'
 
-const toast = useAppToast()
-const { addCow, loading } = useCows()
+const { createCow, loading } = useCows()
 
 const form = ref<CowFormData>({
   name: '',
@@ -56,12 +59,8 @@ watch(() => form.value.birth_date, (newDate) => {
 })
 
 const handleSubmit = async () => {
-  try {
-    await addCow(form.value)
-    toast.success('Cow added successfully')
-    await navigateTo('/cows')
-  } catch (error) {
-    toast.error((error as Error).message)
-  }
+  const cow = await createCow(form.value)
+  if (!cow) return
+  await navigateTo('/cows')
 }
 </script>

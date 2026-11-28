@@ -120,6 +120,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useAsyncOperation } from '~/composables/useAsyncOperation'
+import { useBreedingEvents } from '~/composables/useBreedingEvents'
 
 const props = defineProps<{ cowId?: string | null }>()
 
@@ -135,30 +136,29 @@ const cost = ref<number | null>(null)
 interface HeatOption { id: string; cow_id: string; cow_name?: string; event_time: string }
 interface Bull { id: string; name?: string; tag_id?: string }
 
+const { fetchBreedingEvents, fetchBulls, createBreedingEvent } = useBreedingEvents()
 
-const { $supabase } = useNuxtApp()
-const config = useRuntimeConfig()
-
-  const heatsKey: string = 'heats-' + (props.cowId || 'none')
-  const { data: heatsData, pending: heatsPending } = await useAsyncData<HeatOption[]>(heatsKey, async () => {
+const heatsKey: string = 'heats-' + (props.cowId || 'none')
+const { data: heatsData, pending: heatsPending } = await useAsyncData<HeatOption[]>(heatsKey, async () => {
   if (!props.cowId) return [] as HeatOption[]
-  const { data } = await $supabase.from('v_active_breeding_windows').select('heat_event_id:id, cow_id, event_time').eq('cow_id', props.cowId).limit(10)
-  return (data || []) as HeatOption[]
+  const events = await fetchBreedingEvents(props.cowId)
+  return events.map(e => ({
+    id: e.id,
+    cow_id: e.cow_id,
+    cow_name: e.cow_name,
+    event_time: e.event_time
+  })) as HeatOption[]
 })
 
 const bullsKey: string = 'bulls'
 const { data: bullsData, pending: bullsPending } = await useAsyncData<Bull[]>(bullsKey, async () => {
-  const base = config.public.supabaseUrl
-  const url = `${base}/functions/v1/readService/bulls`
-  const res = await $fetch<{ bulls?: Bull[] }>(url)
-  return (res?.bulls || []) as Bull[]
+  const bulls = await fetchBulls()
+  return bulls as Bull[]
 })
 
 const op = useAsyncOperation(async () => {
-  const session = await $supabase.auth.getSession()
-  const token = session?.data?.session?.access_token
-  const url = `${config.public.supabaseUrl}/functions/v1/breedingRecordService/record_breeding_attempt`
-  const body = {
+  if (!props.cowId) throw new Error('Cow ID is required')
+  const result = await createBreedingEvent({
     cow_id: props.cowId,
     heat_event_id: heat_event_id.value,
     sire_id: sire_id.value,
@@ -168,19 +168,8 @@ const op = useAsyncOperation(async () => {
     bcs: bcs.value ? Number.parseFloat(bcs.value) : null,
     cost: cost.value,
     notes: notes.value
-  }
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json'
-  }
-  if (token) headers.Authorization = `Bearer ${token}`
-  const res = await fetch(url, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(body)
   })
-  const json = await res.json()
-  if (!res.ok) throw new Error(json?.error || 'record_breeding_attempt failed')
-  return json
+  return result
 })
 
 const heats = heatsData

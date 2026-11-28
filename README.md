@@ -4,25 +4,30 @@ A comprehensive cattle tracking solution for farmers and ranchers with advanced 
 
 ## 🚀 Quick Start
 
-### 1. Prerequisites
-- Node.js 18+
-- Supabase account (free tier available)
-
-### 2. Setup
+### Development Setup
 ```bash
 # Install dependencies
 cd apps/web && npm install
 
 # Configure environment
-cp .env.example .env
-# Add your Supabase URL and anon key to .env
+cp .env.example .env.local
+# Add both Neon URLs and Clerk credentials:
+# DATABASE_URL_UNPOOLED=postgresql://...
+# DATABASE_AUTHENTICATED_URL=postgresql://...
+# NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_...
+# CLERK_SECRET_KEY=sk_...
+# CLERK_WEBHOOK_SECRET=whsec_...
+
+# Run database migrations
+npm run migrate
 
 # Run development server
 npm run dev
-```
 
-### 3. Database Setup
-See [DATABASE.md](DATABASE.md) for complete database setup instructions.
+# Run tests
+npm run test
+npm run test:coverage
+```
 
 ---
 
@@ -33,10 +38,7 @@ LiveStocka/
 ├── apps/
 │   └── web/              # Single Nuxt 3 app for desktop, mobile, and ipad
 ├── packages/
-│   ├── database/         # SQL migrations and schemas
 │   └── shared/           # Shared types and utilities
-├── supabase/
-│   └── functions/        # Edge functions
 └── docs/                 # Documentation index and moved guides
 ```
 
@@ -44,15 +46,16 @@ LiveStocka/
 
 ## 📚 Documentation
 
+### Project Documentation
 - **[docs/TODO.md](docs/TODO.md)** - Current status + remaining work
-- **[packages/database/](packages/database/)** - Database schema and setup files
+- **[apps/web/migrations/](apps/web/migrations/)** - Neon database migration scripts
 
 ---
 
 ## ✨ Features
 
 ### Core Features (Completed)
-- ✅ User authentication (email/password + OAuth)
+- ✅ User authentication via Clerk (email/password + OAuth)
 - ✅ Cow profiling and management
 - ✅ Health records tracking
 - ✅ Dashboard with real-time statistics
@@ -77,15 +80,15 @@ LiveStocka/
 ## 🛠️ Tech Stack
 
 - **Frontend:** Nuxt 3, Vue 3, TypeScript, Tailwind CSS
-- **Backend:** Supabase (PostgreSQL, Auth, Storage)
+- **Backend:** Neon PostgreSQL (database), Clerk (authentication)
 - **Mobile experience:** Same responsive Nuxt app, optimized for phones and tablets
-- **Deployment:** Vercel (web), Supabase (database)
+- **Deployment:** Vercel (web), Neon (database)
 
 ---
 
 ## 🔒 Security
 
-All database tables use Row Level Security (RLS) to ensure users can only access their own farm data. See [DATABASE.md](DATABASE.md) for security configuration details.
+Authentication is handled by Clerk. User-facing API queries run through a Neon role without `BYPASSRLS`; each transaction receives the verified Clerk subject and Postgres row-level security checks farm ownership.
 
 ---
 
@@ -94,14 +97,20 @@ All database tables use Row Level Security (RLS) to ensure users can only access
 ### Web Application
 Deploy to Vercel:
 1. Connect your GitHub repository
-2. Set environment variables: `SUPABASE_URL`, `SUPABASE_ANON_KEY`
+2. Set `DATABASE_URL_UNPOOLED`, `DATABASE_AUTHENTICATED_URL`, the Clerk publishable/secret keys, and `CLERK_WEBHOOK_SECRET`
 3. Ensure Vercel builds the Nuxt app in `apps/web` (set **Root Directory** to `apps/web` or rely on `vercel.json` at repo root)
 
 ### Database
-Use Supabase (free tier):
-1. Create project at [supabase.com](https://supabase.com)
-2. Run migrations from `packages/database/`
-3. Configure RLS policies (see [DATABASE.md](DATABASE.md))
+Use Neon PostgreSQL:
+1. Create project at [neon.tech](https://neon.tech)
+2. Run migrations: `npm run migrate`
+3. Configure API routes for database access
+
+### Authentication
+Use Clerk:
+1. Create application at [clerk.com](https://clerk.com)
+2. Configure OAuth providers (Google, etc.)
+3. Set up Clerk middleware for protected routes
 
 ---
 
@@ -122,4 +131,4 @@ MIT License - See LICENSE file for details
 For detailed setup and development guides, see the documentation files listed above.
 
 **Project Status:** 70% Complete (Active Development)
-**Last Updated:** February 9, 2026
+**Last Updated:** September 5, 2026

@@ -33,58 +33,32 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import { useAsyncOperation } from '~/composables/useAsyncOperation'
 
 const props = defineProps<{ cowId: string }>()
-
 
 const breeding_attempt_id = ref<string | null>(null)
 const result = ref('pregnant')
 const notes = ref('')
-
-interface Attempt { id: string; attempt_time: string; sire?: { id?: string; name?: string; tag_id?: string } }
-interface AttemptsResponse { attempts?: Attempt[] }
-
-const attempts = ref<Attempt[]>([])
 const loading = ref(false)
 const error = ref<string | null>(null)
 
-const { $supabase } = useNuxtApp()
-const config = useRuntimeConfig()
+interface Attempt { id: string; attempt_time: string; sire?: { id?: string; name?: string; tag_id?: string } }
 
-const { data: attemptsData, pending: attemptsPending, error: attemptsError } = await useAsyncData<AttemptsResponse>('attempts-' + props.cowId, async () => {
-  const base = useRuntimeConfig().public.supabaseUrl
-  const url = `${base}/functions/v1/readService/breeding_history?cow_id=${props.cowId}`
-  return await $fetch<AttemptsResponse>(url)
-})
-
-attempts.value = attemptsData.value?.attempts || []
-loading.value = !!attemptsPending.value
-if (attemptsError.value) error.value = String(attemptsError.value)
-
-const op = useAsyncOperation(async () => {
-  const session = await $supabase.auth.getSession()
-  const token = session?.data?.session?.access_token
-  const url = `${config.public.supabaseUrl}/functions/v1/pregnancyRecordService/record_pregnancy_result`
-  const body = {
-    breeding_attempt_id: breeding_attempt_id.value,
-    result: result.value,
-    notes: notes.value
+const attempts = ref<Attempt[]>([])
+const onSubmit = async () => {
+  if (!props.cowId) {
+    error.value = 'Cow ID is required'
+    return
   }
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json'
+  loading.value = true
+  error.value = null
+  try {
+    // TODO: Implement pregnancy check via API
+    throw new Error('Pregnancy check functionality migrating to Neon API routes')
+  } catch (err) {
+    error.value = err instanceof Error ? err.message : String(err)
+  } finally {
+    loading.value = false
   }
-  if (token) headers.Authorization = `Bearer ${token}`
-  const res = await fetch(url, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(body)
-  })
-  const json = await res.json()
-  if (!res.ok) throw new Error(json?.error || 'record_pregnancy_result failed')
-  return json
-})
-
-const onSubmit = async () => { await op.execute() }
-
+}
 </script>

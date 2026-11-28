@@ -1,0 +1,33 @@
+#!/bin/sh
+# Commit-msg hook: Validate commit message format
+# Installed by Husky
+
+# Get commit message
+COMMIT_MSG=$(cat "$1")
+
+echo "📝 Validating commit message format..."
+
+# Check for empty commit message
+if [ -z "$COMMIT_MSG" ]; then
+  echo "❌ Commit message is empty!"
+  exit 1
+fi
+
+# Check for conventional commit format [TYPE](scope): message
+if echo "$COMMIT_MSG" | grep -E "^\[(feat|fix|docs|style|refactor|test|chore|perf)\](\([a-z-]+\))?: " > /dev/null; then
+  echo "✅ Commit message format valid"
+  echo "   Message: $(echo "$COMMIT_MSG" | head -1)"
+  exit 0
+else
+  echo "⚠️  Commit message doesn't follow conventional format"
+  echo ""
+  echo "Expected format: [TYPE](scope): Brief description"
+  echo ""
+  echo "Types: feat, fix, docs, style, refactor, test, chore, perf"
+  echo "Example: [feat](auth): Replace Supabase Auth with Clerk"
+  echo ""
+  echo "Migration scopes: neon, clerk, functions, composables, middleware, tests, migration"
+  echo ""
+  echo "Your message: $COMMIT_MSG"
+  exit 0  # Warning only, allow commit
+fi

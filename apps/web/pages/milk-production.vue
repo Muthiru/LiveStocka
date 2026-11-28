@@ -656,8 +656,8 @@ definePageMeta({
   middleware: 'auth'
 })
 
-const { $supabase } = useNuxtApp()
 const toast = useAppToast()
+const { getAuthToken } = useClerkAuth()
 const { fetchCows, isMilkable } = useCows()
 
 // Form data
@@ -819,239 +819,61 @@ const dailyTotals = computed(() => {
 // Methods
 
 async function loadProductionRecords() {
+  loadingHistory.value = true
   try {
-    loadingHistory.value = true
-    const { data: session } = await $supabase.auth.getSession()
-    const token = session?.session?.access_token
+    const token = await getAuthToken()
     if (!token) return
-
-    const { data, error: fetchError } = await $supabase.functions.invoke('milkProductionService/production_records', {
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${token}`
-      }
+    const response = await $fetch('/api/milk-production', {
+      headers: { Authorization: `Bearer ${token}` }
     })
-
-    if (fetchError) throw fetchError
-    if (data?.error) throw new Error(data.error)
-
-    // Map the data from service response
-    productionRecords.value = (data?.records || []).map(record => ({
-      ...record,
-      cow_name: record.cows?.name || 'Unknown',
-      cow_tag_id: record.cows?.tag_id || 'N/A',
-      morning_time: record.morning_time || null,
-      midday_yield: record.midday_yield || 0,
-      midday_time: record.midday_time || null,
-      evening_time: record.evening_time || null
-    }))
+    productionRecords.value = response.data || []
   } catch (err) {
     console.error('Error loading production records:', err)
+    toast.error('Failed to load milk production records')
   } finally {
     loadingHistory.value = false
   }
 }
 
 async function loadStats() {
-  try {
-    const { data: session } = await $supabase.auth.getSession()
-    const token = session?.session?.access_token
-    if (!token) return
-
-    const { data, error: fetchError } = await $supabase.functions.invoke('milkProductionService/production_stats', {
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${token}`
-      }
-    })
-
-    if (fetchError) throw fetchError
-    if (data?.error) throw new Error(data.error)
-
-    stats.value.todayTotal = data.todayTotal || '0.00'
-    stats.value.weekTotal = data.weekTotal || '0.00'
-    stats.value.monthTotal = data.monthTotal || '0.00'
-    stats.value.avgPerCow = data.avgPerCow || '0.00'
-
-    // Check for alerts
-    await checkProductionAlerts()
-  } catch (err) {
-    console.error('Error loading stats:', err)
-  }
-}
-
-async function checkProductionAlerts() {
-  try {
-    alerts.value = []
-    
-    const { data: session } = await $supabase.auth.getSession()
-    const token = session?.session?.access_token
-    if (!token) return
-
-    const { data, error: fetchError } = await $supabase.functions.invoke('milkProductionService/production_alerts', {
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${token}`
-      }
-    })
-
-    if (fetchError) throw fetchError
-    if (data?.error) throw new Error(data.error)
-
-    alerts.value = data?.alerts || []
-  } catch (err) {
-    console.error('Error checking alerts:', err)
-  }
-}
-
-async function handleProductionUpdate(existingRecord, morningInput, middayInput, eveningInput, token) {
-  const newMorning = (morningInput !== '' && morningInput !== null) 
-    ? Number.parseFloat(morningInput) 
-    : existingRecord.morning_yield
-
-  const newMidday = (middayInput !== '' && middayInput !== null)
-    ? Number.parseFloat(middayInput)
-    : existingRecord.midday_yield || 0
-
-  const newEvening = (eveningInput !== '' && eveningInput !== null)
-    ? Number.parseFloat(eveningInput)
-    : existingRecord.evening_yield
-
-  const { data, error } = await $supabase.functions.invoke('milkProductionService/update_production', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json'
-    },
-    body: {
-      id: existingRecord.id,
-      morning_yield: newMorning,
-      midday_yield: newMidday,
-      evening_yield: newEvening,
-      morning_time: formData.value.morning_time || existingRecord.morning_time,
-      midday_time: formData.value.midday_time || existingRecord.midday_time,
-      evening_time: formData.value.evening_time || existingRecord.evening_time,
-      notes: formData.value.notes ? formData.value.notes : existingRecord.notes
-    }
-  })
-
-  if (error) throw error
-  if (data?.error) throw new Error(data.error)
-}
-
-async function handleProductionInsert(morningInput, middayInput, eveningInput, token) {
-  const morningYield = morningInput ? Number.parseFloat(morningInput) : 0
-  const middayYield = middayInput ? Number.parseFloat(middayInput) : 0
-  const eveningYield = eveningInput ? Number.parseFloat(eveningInput) : 0
-
-  const { data, error } = await $supabase.functions.invoke('milkProductionService/create_production', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json'
-    },
-    body: {
-      cow_id: formData.value.cow_id,
-      production_date: formData.value.production_date,
-      morning_yield: morningYield,
-      midday_yield: middayYield,
-      evening_yield: eveningYield,
-      morning_time: formData.value.morning_time || null,
-      midday_time: formData.value.midday_time || null,
-      evening_time: formData.value.evening_time || null,
-      notes: formData.value.notes || null
-    }
-  })
-
-  if (error) throw error
-  if (data?.error) {
-    if (data.already_existed) {
-      throw new Error('Production record already exists for this cow on this date')
-    }
-    throw new Error(data.error)
-  }
+  const now = new Date()
+  const today = now.toISOString().slice(0, 10)
+  const weekStart = new Date(now)
+  weekStart.setDate(now.getDate() - 7)
+  const monthStart = new Date(now)
+  monthStart.setDate(now.getDate() - 30)
+  const totalFor = (fromDate) => productionRecords.value
+    .filter(record => new Date(record.production_date) >= fromDate)
+    .reduce((sum, record) => sum + (Number(record.total_yield) || 0), 0)
+  stats.value.todayTotal = productionRecords.value
+    .filter(record => String(record.production_date).slice(0, 10) === today)
+    .reduce((sum, record) => sum + (Number(record.total_yield) || 0), 0).toFixed(2)
+  stats.value.weekTotal = totalFor(weekStart).toFixed(2)
+  stats.value.monthTotal = totalFor(monthStart).toFixed(2)
+  stats.value.avgPerCow = productionRecords.value.length
+    ? (productionRecords.value.reduce((sum, record) => sum + (Number(record.total_yield) || 0), 0) / productionRecords.value.length).toFixed(2)
+    : '0.00'
 }
 
 async function addProduction() {
   try {
     loading.value = true
     error.value = ''
-    success.value = ''
-
-    const { data: session } = await $supabase.auth.getSession()
-    const token = session?.session?.access_token
-    if (!token) {
-      error.value = 'User not authenticated'
-      return
-    }
-
-    // Validate at least one yield value is provided
-    const morningInput = formData.value.morning_yield
-    const middayInput = formData.value.midday_yield
-    const eveningInput = formData.value.evening_yield
-    
-    // Check if anything was entered
-    if ((morningInput === '' || morningInput === null) && 
-        (middayInput === '' || middayInput === null) && 
-        (eveningInput === '' || eveningInput === null)) {
-      error.value = 'Please enter at least one yield value (morning, midday, or evening)'
-      return
-    }
-
-    // Check for existing record via service
-    const { data: checkData } = await $supabase.functions.invoke('milkProductionService/production_records', {
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${token}`
-      }
+    const token = await getAuthToken()
+    if (!token) throw new Error('Please sign in again')
+    const response = await $fetch('/api/milk-production/create', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: formData.value
     })
-
-    const existingRecord = (checkData?.records || []).find(
-      r => r.cow_id === formData.value.cow_id && r.production_date === formData.value.production_date
-    )
-
-    if (existingRecord) {
-      await handleProductionUpdate(existingRecord, morningInput, middayInput, eveningInput, token)
-      success.value = 'Milk production updated successfully!'
-      toast.success('Milk production updated successfully!')
-    } else {
-      try {
-        await handleProductionInsert(morningInput, middayInput, eveningInput, token)
-        success.value = 'Milk production recorded successfully!'
-        toast.success('Milk production recorded successfully!')
-      } catch (e) {
-        if (e.message === 'Production record already exists for this cow on this date') {
-          error.value = e.message
-          return
-        }
-        throw e
-      }
-    }
-    
-    // Reset form
-    formData.value = {
-      cow_id: '',
-      production_date: new Date().toISOString().split('T')[0],
-      morning_yield: '',
-      morning_time: '06:00',
-      midday_yield: '',
-      midday_time: '12:00',
-      evening_yield: '',
-      evening_time: '17:00',
-      notes: ''
-    }
-
-    // Reload data
-    await Promise.all([loadProductionRecords(), loadStats()])
-
-    // Clear success message after 3 seconds
-    setTimeout(() => {
-      success.value = ''
-    }, 3000)
+    productionRecords.value.unshift(response.data)
+    await loadStats()
+    success.value = 'Milk production recorded successfully!'
+    toast.success(success.value)
   } catch (err) {
     console.error('Error adding production:', err)
     error.value = 'Failed to record milk production. Please try again.'
-    toast.error('Failed to record milk production')
+    toast.error(error.value)
   } finally {
     loading.value = false
   }
@@ -1059,26 +881,20 @@ async function addProduction() {
 
 async function deleteRecord(id) {
   if (!confirm('Are you sure you want to delete this production record?')) return
-
   try {
-    const { error: deleteError } = await $supabase
-      .from('milk_production')
-      .delete()
-      .eq('id', id)
-
-    if (deleteError) throw deleteError
-
-    success.value = 'Production record deleted successfully!'
+    const token = await getAuthToken()
+    if (!token) throw new Error('Please sign in again')
+    await $fetch(`/api/milk-production/${id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` }
+    })
+    productionRecords.value = productionRecords.value.filter(record => record.id !== id)
+    await loadStats()
     toast.success('Production record deleted successfully!')
-    await Promise.all([loadProductionRecords(), loadStats()])
-
-    setTimeout(() => {
-      success.value = ''
-    }, 3000)
   } catch (err) {
     console.error('Error deleting record:', err)
     error.value = 'Failed to delete record. Please try again.'
-    toast.error('Failed to delete record')
+    toast.error(error.value)
   }
 }
 
@@ -1210,46 +1026,30 @@ function editRecord(record) {
 async function updateProduction() {
   try {
     loadingEdit.value = true
-    error.value = ''
-    success.value = ''
-
-    // Validate at least one yield value is provided
-    const morningYield = editData.value.morning_yield ? Number.parseFloat(editData.value.morning_yield) : 0
-    const middayYield = editData.value.midday_yield ? Number.parseFloat(editData.value.midday_yield) : 0
-    const eveningYield = editData.value.evening_yield ? Number.parseFloat(editData.value.evening_yield) : 0
-    
-    if (morningYield === 0 && middayYield === 0 && eveningYield === 0) {
-      error.value = 'Please enter at least one yield value'
-      return
-    }
-
-    const { error: updateError } = await $supabase
-      .from('milk_production')
-      .update({
-        morning_yield: morningYield,
-        midday_yield: middayYield,
-        evening_yield: eveningYield,
+    const token = await getAuthToken()
+    if (!token) throw new Error('Please sign in again')
+    const response = await $fetch(`/api/milk-production/${editData.value.id}`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${token}` },
+      body: {
+        morning_yield: Number(editData.value.morning_yield) || 0,
         morning_time: editData.value.morning_time || null,
+        midday_yield: Number(editData.value.midday_yield) || 0,
         midday_time: editData.value.midday_time || null,
+        evening_yield: Number(editData.value.evening_yield) || 0,
         evening_time: editData.value.evening_time || null,
-        notes: editData.value.notes
-      })
-      .eq('id', editData.value.id)
-
-    if (updateError) throw updateError
-
-    success.value = 'Production record updated successfully!'
-    toast.success('Production record updated successfully!')
+        notes: editData.value.notes || null
+      }
+    })
+    const index = productionRecords.value.findIndex(record => record.id === editData.value.id)
+    if (index >= 0) productionRecords.value[index] = response.data
+    await loadStats()
     closeEditModal()
-    await Promise.all([loadProductionRecords(), loadStats()])
-
-    setTimeout(() => {
-      success.value = ''
-    }, 3000)
+    toast.success('Production record updated successfully!')
   } catch (err) {
     console.error('Error updating production:', err)
     error.value = 'Failed to update production record. Please try again.'
-    toast.error('Failed to update production record')
+    toast.error(error.value)
   } finally {
     loadingEdit.value = false
   }

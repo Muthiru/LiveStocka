@@ -43,7 +43,7 @@ Single source of truth for project status + remaining work.
 ---
 
 ## Enhancements (Backlog)
-- [ ] Photo uploads for cows (Supabase Storage)
+- [ ] Photo uploads for cows (choose an object storage provider)
 - [ ] Multi-user roles / permissions (RBAC)
 - [ ] Notifications / reminders (in-app, optional email/push later)
 - [ ] Dark mode
@@ -56,6 +56,6 @@ Single source of truth for project status + remaining work.
 ## Engineering
 - [ ] Unit tests (Vitest)
 - [ ] E2E tests (Playwright)
-- [ ] Optimize Supabase queries (indexes, pagination where needed)
+- [ ] Optimize Neon queries (indexes, pagination where needed)
 - [ ] Caching strategy for static/reference data
 - [ ] Lazy-load images and heavy charts

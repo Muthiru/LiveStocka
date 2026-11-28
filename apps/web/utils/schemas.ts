@@ -3,7 +3,7 @@ import { rules, type Schema } from '~/utils/schemaValidation'
 
 export const cowFormSchema: Schema<CowFormData> = {
   name: [rules.required('Name is required'), rules.minLength(2, 'Name is too short')],
-  tag_id: [rules.required('Tag ID is required')],
+  tag_id: [],
   breed: [],
   color: [],
   age: [],

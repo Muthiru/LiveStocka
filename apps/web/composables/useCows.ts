@@ -9,72 +9,45 @@ interface FetchCowsParams {
   orderBy?: string
 }
 
-interface FetchCowsPaginatedParams {
-  page?: number
-  pageSize?: number
-  search?: string
-  status?: string
-  breed?: string
-}
-
-interface PaginatedCowsResult {
-  data: Cow[]
-  count: number
-}
-
-interface CowStats {
-  total: number
-  active: number
-}
-
-interface CowStatus {
-  value: string
-  label: string
-}
+const cowStatuses = [
+  { value: 'active', label: 'Active' },
+  { value: 'dry', label: 'Dry' },
+  { value: 'bull', label: 'Bull' },
+  { value: 'sold', label: 'Sold' },
+  { value: 'deceased', label: 'Deceased' }
+]
 
 export const useCows = () => {
-  const { $supabase } = useNuxtApp()
-
-
   const cows: Ref<Cow[]> = ref([])
   const loading: Ref<boolean> = ref(false)
   const error: Ref<string | null> = ref(null)
+  const { getAuthToken } = useClerkAuth()
+  const { success, error: showError } = useAppToast()
 
-  // Helper to get auth token
-  const getAuthToken = async (): Promise<string | null> => {
-    const { data } = await $supabase.auth.getSession()
-    return data?.session?.access_token || null
-  }
-
-  const fetchCows = async ({ limit = null, status = null, orderBy = 'created_at' }: FetchCowsParams = {}): Promise<Cow[]> => {
-    loading.value = true
+  const fetchCows = async (_params: FetchCowsParams = {}): Promise<Cow[]> => {
     try {
+      loading.value = true
+      error.value = null
+
       const token = await getAuthToken()
-      if (!token) throw new Error('User not authenticated')
+      if (!token) {
+        throw new Error('Authentication required')
+      }
 
-      const params = new URLSearchParams()
-      if (limit) params.append('limit', String(limit))
-      if (status) params.append('status', status)
-      if (orderBy) params.append('order_by', orderBy)
-
-      const { data, error: err } = await $supabase.functions.invoke(`cowService/get_cows?${params.toString()}`, {
-        method: 'GET',
+      const response = await $fetch<{ success: boolean; data: Cow[] }>('/api/cows', {
         headers: { Authorization: `Bearer ${token}` }
       })
 
-      if (err) throw err
-      if (data?.error) throw new Error(data.error)
-
-      const result = data?.cows || []
-
-      // If fetching main list (no limit, default sort), update state.
-      if (!limit && !status) {
-        cows.value = result
+      if (response.success) {
+        cows.value = response.data
+        return response.data
+      } else {
+        throw new Error('Failed to fetch cows')
       }
-      return result
-    } catch (e: any) {
-      error.value = e.message
-      console.error('Error fetching cows:', e)
+    } catch (err) {
+      error.value = getErrorMessage(err)
+      showError(error.value)
+      console.error('Error fetching cows:', err)
       return []
     } finally {
       loading.value = false
@@ -83,101 +56,68 @@ export const useCows = () => {
 
   const fetchCowsPaginated = async ({
     page = 1,
-    pageSize = 12,
+    pageSize = 10,
     search = '',
     status = '',
     breed = ''
-  }: FetchCowsPaginatedParams = {}): Promise<PaginatedCowsResult> => {
-    loading.value = true
-    try {
-      const token = await getAuthToken()
-      if (!token) throw new Error('User not authenticated')
-
-      const params = new URLSearchParams()
-      params.append('page', String(page))
-      params.append('page_size', String(pageSize))
-      if (search) params.append('search', search)
-      if (status) params.append('status', status)
-      if (breed) params.append('breed', breed)
-
-      const { data, error: err } = await $supabase.functions.invoke(`cowService/get_cows?${params.toString()}`, {
-        method: 'GET',
-        headers: { Authorization: `Bearer ${token}` }
-      })
-
-      if (err) throw err
-      if (data?.error) throw new Error(data.error)
-
-      return { data: data?.cows || [], count: data?.count || 0 }
-    } catch (e: any) {
-      console.error('Error fetching paginated cows:', e)
-      return { data: [], count: 0 }
-    } finally {
-      loading.value = false
+  }: {
+    page?: number
+    pageSize?: number
+    search?: string
+    status?: string
+    breed?: string
+  } = {}): Promise<{ data: Cow[]; count: number }> => {
+    const token = await getAuthToken()
+    if (!token) {
+      throw new Error('Authentication required')
     }
+
+    const response = await $fetch<{ success: boolean; data: Cow[]; count: number }>('/api/cows', {
+      headers: { Authorization: `Bearer ${token}` },
+      query: { page, pageSize, search, status, breed }
+    })
+
+    if (!response.success) {
+      throw new Error('Failed to fetch cows')
+    }
+
+    cows.value = response.data
+    return { data: response.data, count: response.count }
   }
 
-  const getCowById = async (id: string): Promise<Cow | null> => {
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)
+  const getCow = async (id: string): Promise<Cow | null> => {
     try {
-      // If the route uses a name key, prefer direct PostgREST (edge function expects UUID).
-      if (!isUuid) {
-        // Use a list query (not `single/maybeSingle`) to avoid hard-failing when duplicates exist.
-        const tryTag = await ($supabase.from('cows') as any)
-          .select('*')
-          .eq('tag_id', id)
-          .order('created_at', { ascending: false })
-          .limit(1)
-        if (tryTag?.error) throw tryTag.error
-        if (Array.isArray(tryTag?.data) && tryTag.data[0]) return tryTag.data[0] as Cow
-
-        const tryName = await ($supabase.from('cows') as any)
-          .select('*')
-          .ilike('name', id)
-          .order('created_at', { ascending: false })
-          .limit(1)
-        if (tryName?.error) throw tryName.error
-        if (Array.isArray(tryName?.data) && tryName.data[0]) return tryName.data[0] as Cow
-
-        return null
+      const token = await getAuthToken()
+      if (!token) {
+        throw new Error('Authentication required')
       }
 
-      const token = await getAuthToken()
-      if (!token) throw new Error('User not authenticated')
-
-      const { data, error: err } = await $supabase.functions.invoke(`cowService/get_cow?id=${encodeURIComponent(id)}`, {
-        method: 'GET',
+      const response = await $fetch<{ success: boolean; data: Cow }>(`/api/cows/${id}`, {
         headers: { Authorization: `Bearer ${token}` }
       })
 
-      if (err) throw err
-      if (data?.error) throw new Error(data.error)
-
-      return data?.cow || null
-    } catch (e: any) {
-      try {
-        // Fallback: if edge functions are unreachable, try direct PostgREST.
-        console.error('Error fetching cow via edge function:', e)
-        const { data, error: directErr } = isUuid
-          ? await ($supabase.from('cows') as any).select('*').eq('id', id).single()
-          : await ($supabase.from('cows') as any).select('*').eq('name', id).limit(1).maybeSingle()
-        if (directErr) throw directErr
-        return (data as Cow) || null
-      } catch (fallbackErr) {
-        console.error('Fallback direct cow fetch failed:', fallbackErr)
+      if (response.success) {
+        return response.data
+      } else {
+        throw new Error('Failed to fetch cow')
       }
-
+    } catch (err) {
+      console.error('Error fetching cow:', err)
       return null
     }
   }
 
-  const addCow = async (cowData: CowFormData): Promise<Cow> => {
-    loading.value = true
+  const createCow = async (cowData: CowFormData): Promise<Cow | null> => {
     try {
-      const token = await getAuthToken()
-      if (!token) throw new Error('User not authenticated')
+      loading.value = true
+      error.value = null
 
-      const { data, error: err } = await $supabase.functions.invoke('cowService/create_cow', {
+      const token = await getAuthToken()
+      if (!token) {
+        throw new Error('Authentication required')
+      }
+
+      const response = await $fetch<{ success: boolean; data: Cow }>('/api/cows/create', {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,
@@ -186,189 +126,46 @@ export const useCows = () => {
         body: cowData
       })
 
-      if (err) throw err
-      if (data?.error) throw new Error(data.error)
-
-      const newCow = data?.cow
-      if (newCow) {
-        cows.value = [newCow, ...cows.value]
+      if (response.success) {
+        success('Cow created successfully')
+        await fetchCows()
+        return response.data
+      } else {
+        throw new Error('Failed to create cow')
       }
-      return newCow
-    } catch (e: any) {
-      // Fallback: try direct insert if edge functions are unreachable (local dev).
-      try {
-        console.error('Error adding cow via edge function:', e)
-        const msg = String(e?.message || '')
-        if (msg.includes('Edge Function') || msg.includes('Functions')) {
-          const { data, error: directErr } = await ($supabase.from('cows') as any).insert(cowData).select('*').single()
-          if (directErr) throw directErr
-          if (data) cows.value = [data as Cow, ...cows.value]
-          return data as Cow
-        }
-      } catch (fallbackErr: any) {
-        console.error('Fallback direct cow insert failed:', fallbackErr)
-        error.value = fallbackErr.message || e.message
-        throw fallbackErr
-      }
-
-      error.value = e.message
-      throw e
-    } finally {
-      loading.value = false
-    }
-  }
-
-  const tryFallbackUpdateCow = async (id: string, updates: Partial<CowFormData>, originalErrorMsg: string): Promise<Cow | null> => {
-    try {
-      const { data, error: directErr } = await ($supabase.from('cows') as any).update(updates).eq('id', id).select('*').single()
-      if (directErr) throw directErr
-      const updated = data as Cow
-      const index = cows.value.findIndex(cow => cow.id === id)
-      if (index !== -1 && updated) cows.value[index] = updated
-      return updated || null
-    } catch (fallbackErr: any) {
-      console.error('Fallback direct cow update failed:', fallbackErr)
-      error.value = fallbackErr.message || originalErrorMsg
-      return null
-    }
-  }
-
-  const updateCow = async (id: string, updates: Partial<CowFormData>): Promise<Cow | null> => {
-    loading.value = true
-    try {
-      const token = await getAuthToken()
-      if (!token) throw new Error('User not authenticated')
-
-      const { data, error: err } = await $supabase.functions.invoke('cowService/update_cow', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: { id, ...updates }
-      })
-
-      if (err) throw err
-      if (data?.error) throw new Error(data.error)
-
-      const updatedCow = data?.cow
-
-      // Update local state
-      const index = cows.value.findIndex(cow => cow.id === id)
-      if (index !== -1 && updatedCow) {
-        cows.value[index] = updatedCow
-      }
-
-      return updatedCow
-    } catch (e: any) {
-      console.error('Error updating cow via edge function:', e)
-      const msg = String(e?.message || '')
-      if (msg.includes('Edge Function') || msg.includes('Functions')) {
-        return await tryFallbackUpdateCow(id, updates, e.message)
-      }
-      error.value = e.message
+    } catch (err) {
+      error.value = getErrorMessage(err)
+      showError(error.value)
+      console.error('Error creating cow:', err)
       return null
     } finally {
       loading.value = false
     }
   }
 
-  const deleteCow = async (id: string): Promise<boolean> => {
-    loading.value = true
-    try {
-      const token = await getAuthToken()
-      if (!token) throw new Error('User not authenticated')
-
-      const { data, error: err } = await $supabase.functions.invoke('cowService/delete_cow', {
-        // Use POST for deletes: avoids issues with DELETE + body in some environments.
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: { id }
-      })
-
-      if (err) throw err
-      if (data?.error) throw new Error(data.error)
-
-      // Remove from local state
-      cows.value = cows.value.filter(cow => cow.id !== id)
-      return true
-    } catch (e: any) {
-      // Fallback: attempt direct table delete if Edge Function invocation fails.
-      try {
-        console.error('Error deleting cow via edge function:', e)
-        const msg = String(e?.message || '')
-        if (msg.includes('Edge Function') || msg.includes('Functions')) {
-          const { error: directErr } = await $supabase.from('cows').delete().eq('id', id)
-          if (directErr) throw directErr
-          cows.value = cows.value.filter(cow => cow.id !== id)
-          return true
-        }
-      } catch (fallbackErr: any) {
-        console.error('Fallback direct cow delete failed:', fallbackErr)
-        error.value = fallbackErr.message || e.message
-        return false
-      }
-
-      error.value = e.message
-      return false
-    } finally {
-      loading.value = false
-    }
+  const updateCow = async (_id: string, _updates: Partial<CowFormData>): Promise<Cow | null> => {
+    // TODO: Implement update API route
+    console.warn('Update cow not yet implemented')
+    return null
   }
 
-  const fetchStats = async (): Promise<CowStats> => {
-    loading.value = true
-    try {
-      const token = await getAuthToken()
-      if (!token) return { total: 0, active: 0 }
-
-      const { data, error: err } = await $supabase.functions.invoke('cowService/get_stats', {
-        method: 'GET',
-        headers: { Authorization: `Bearer ${token}` }
-      })
-
-      if (err) throw err
-      if (data?.error) throw new Error(data.error)
-
-      return data || { total: 0, active: 0 }
-    } catch (e: any) {
-      console.error('Error fetching cow stats:', e)
-      return { total: 0, active: 0 }
-    } finally {
-      loading.value = false
-    }
+  const deleteCow = async (_id: string): Promise<boolean> => {
+    // TODO: Implement delete API route
+    console.warn('Delete cow not yet implemented')
+    return false
   }
 
-  // Use centralized status class helper
-  const getStatusClass = getCowStatusColor
+  const getStats = async (): Promise<any> => {
+    // TODO: Implement stats API route
+    return null
+  }
 
-  // Cow statuses for dropdowns
-  const cowStatuses: CowStatus[] = [
-    { value: 'active', label: 'Active' },
-    { value: 'lactating', label: 'Lactating' },
-    { value: 'pregnant', label: 'Pregnant' },
-    { value: 'dry', label: 'Dry' },
-    { value: 'calf', label: 'Calf' },
-    { value: 'bull', label: 'Bull' },
-    { value: 'sick', label: 'Sick' },
-    { value: 'sold', label: 'Sold' },
-    { value: 'deceased', label: 'Deceased' }
-  ]
+  const getCowById = async (id: string): Promise<Cow | null> => {
+    return getCow(id)
+  }
 
-  /**
-   * Check if a cow can produce milk
-   * Bulls, calves, dry, sold, and deceased cows cannot produce milk
-   */
   const isMilkable = (status: string): boolean => {
-    const normalizedStatus = (status || 'active').toLowerCase()
-    return normalizedStatus !== 'bull' &&
-      normalizedStatus !== 'calf' &&
-      normalizedStatus !== 'dry' &&
-      normalizedStatus !== 'sold' &&
-      normalizedStatus !== 'deceased'
+    return ['active', 'dry'].includes(status)
   }
 
   return {
@@ -377,13 +174,14 @@ export const useCows = () => {
     error,
     fetchCows,
     fetchCowsPaginated,
+    cowStatuses,
+    getStatusClass: getCowStatusColor,
+    getCow,
     getCowById,
-    addCow,
+    createCow,
     updateCow,
     deleteCow,
-    fetchStats,
-    getStatusClass,
-    cowStatuses,
+    getStats,
     isMilkable
   }
 }

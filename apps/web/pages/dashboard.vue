@@ -8,7 +8,7 @@
       @save="handleSave"
     />
 
-    <div class="mx-auto w-full max-w-4xl px-4 sm:px-6">
+    <div class="w-full">
       <PageHeader title="Dashboard" subtitle="Overview of your cattle management">
         <template #actions>
           <UButton class="w-full sm:w-auto" color="primary" icon="i-lucide-plus" @click="showAddModal = true">
@@ -17,140 +17,111 @@
         </template>
       </PageHeader>
 
-      <!-- Stats Grid -->
-      <div class="grid grid-cols-1 gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 mb-8 mt-6 justify-items-center">
-        <div class="w-full bg-white overflow-hidden shadow-sm rounded-lg">
-          <div class="p-3 sm:p-4">
-            <div class="flex flex-col items-center gap-2 text-center sm:flex-row sm:items-center sm:gap-3 sm:text-left">
-              <div class="flex-shrink-0">
-                <svg class="h-5 sm:h-6 w-5 sm:w-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4" />
-                </svg>
-              </div>
-              <div class="min-w-0 flex-1 text-center sm:text-left">
-                <dl>
-                  <dt class="text-xs font-medium text-gray-500 truncate">Total Cows</dt>
-                  <dd class="text-xl font-semibold text-gray-900">{{ cowsCount }}</dd>
-                </dl>
-              </div>
-            </div>
+      <section v-if="!loading && cowsCount === 0" class="relative mb-6 overflow-hidden rounded-3xl border border-[#e5e0d4] bg-[#f6f4ed] p-6 text-slate-900 shadow-sm sm:p-8 lg:p-10">
+        <div class="pointer-events-none absolute -right-20 -top-28 h-80 w-80 rounded-full bg-[#ded8c7]/45 blur-3xl" />
+        <div class="pointer-events-none absolute -bottom-32 left-1/3 h-64 w-64 rounded-full bg-[#e9e3d6]/70 blur-3xl" />
+        <div class="relative flex flex-col justify-between gap-8 lg:flex-row lg:items-center lg:gap-12">
+          <div class="max-w-2xl">
+            <p class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-[#74785e]">
+              <span class="h-1.5 w-1.5 rounded-full bg-[#8a8d70]" /> Herd setup
+            </p>
+            <h2 class="mt-4 text-3xl font-bold tracking-tight text-[#24251f] sm:text-4xl">Build your first cow profile.</h2>
+            <p class="mt-3 max-w-xl text-sm leading-6 text-[#67675e] sm:text-base sm:leading-7">Add an animal once, then keep her health history, breeding activity, and milk records together as your herd grows.</p>
+            <NuxtLink to="/add-cow" class="mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#626b4e] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#525b40] focus:outline-none focus:ring-2 focus:ring-[#626b4e] focus:ring-offset-2 focus:ring-offset-[#f6f4ed]">
+              <Icon name="lucide:plus" class="h-4 w-4" /> Add your first cow
+              <Icon name="lucide:arrow-right" class="ml-1 h-4 w-4" />
+            </NuxtLink>
           </div>
-          <div class="bg-gray-50 px-3 sm:px-4 py-2 rounded-b-lg text-center sm:text-left">
-            <div class="text-xs">
-              <NuxtLink to="/cows" class="font-medium text-gray-700 hover:text-gray-900">View all →</NuxtLink>
-            </div>
-          </div>
-        </div>
 
-        <div class="w-full bg-white overflow-hidden shadow-sm rounded-lg">
-          <div class="p-3 sm:p-4">
-            <div class="flex flex-col items-center gap-2 text-center sm:flex-row sm:items-center sm:gap-3 sm:text-left">
-              <div class="flex-shrink-0">
-                <svg class="h-5 sm:h-6 w-5 sm:w-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-              </div>
-              <div class="min-w-0 flex-1 text-center sm:text-left">
-                <dl>
-                  <dt class="text-xs font-medium text-gray-500 truncate">Active Cows</dt>
-                  <dd class="text-xl font-semibold text-gray-900">{{ activeCowsCount }}</dd>
-                </dl>
+          <div class="hidden w-full max-w-sm shrink-0 rounded-2xl border border-[#e7e2d7] bg-white/75 p-5 shadow-sm backdrop-blur-sm md:block lg:max-w-xs">
+            <div class="mb-5 border-b border-[#ece8df] pb-4">
+              <div>
+                <p class="text-sm font-semibold text-[#292a23]">One profile, all her records</p>
+                <p class="mt-1 text-xs text-[#77766d]">A simple place to begin</p>
               </div>
             </div>
-          </div>
-          <div class="bg-gray-50 px-3 sm:px-4 py-2 rounded-b-lg text-center sm:text-left">
-            <div class="text-xs text-gray-500">Healthy and Productive</div>
+            <ol class="space-y-3" aria-label="What you can track">
+              <li class="flex items-center gap-3 text-sm text-[#393a32]">
+                <span class="flex h-7 w-7 items-center justify-center rounded-full bg-[#e7eadc] text-xs font-bold text-[#626b4e]">1</span>
+                Cow details
+              </li>
+              <li class="flex items-center gap-3 text-sm text-[#68685e]">
+                <span class="flex h-7 w-7 items-center justify-center rounded-full border border-[#dedacf] text-xs font-semibold text-[#77766d]">2</span>
+                Health and treatments
+              </li>
+              <li class="flex items-center gap-3 text-sm text-[#68685e]">
+                <span class="flex h-7 w-7 items-center justify-center rounded-full border border-[#dedacf] text-xs font-semibold text-[#77766d]">3</span>
+                Breeding and milk
+              </li>
+            </ol>
           </div>
         </div>
+      </section>
 
-        <div class="w-full bg-white overflow-hidden shadow-sm rounded-lg">
-          <div class="p-3 sm:p-4">
-            <div class="flex flex-col items-center gap-2 text-center sm:flex-row sm:items-center sm:gap-3 sm:text-left">
-              <div class="flex-shrink-0">
-                <svg class="h-5 sm:h-6 w-5 sm:w-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                </svg>
-              </div>
-              <div class="min-w-0 flex-1 text-center sm:text-left">
-                <dl>
-                  <dt class="text-xs font-medium text-gray-500 truncate">Health Alerts</dt>
-                  <dd class="text-xl font-semibold text-gray-900">{{ healthAlertsCount }}</dd>
-                </dl>
-              </div>
+      <section class="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Herd summary">
+        <article v-for="stat in dashboardStats" :key="stat.label" class="group overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+          <div class="flex items-center gap-4 p-5">
+            <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl" :class="stat.iconBackground">
+              <IconsCowHeadIcon v-if="stat.isCow" class="h-6 w-6" :class="stat.iconColor" />
+              <Icon v-else :name="stat.icon" class="h-6 w-6" :class="stat.iconColor" />
+            </span>
+            <div class="min-w-0">
+              <p class="text-sm font-medium text-slate-500">{{ stat.label }}</p>
+              <p class="mt-1 text-2xl font-bold tracking-tight text-slate-950">{{ stat.value }}<span v-if="stat.unit" class="ml-1 text-base font-semibold text-slate-500">{{ stat.unit }}</span></p>
             </div>
           </div>
-          <div class="bg-gray-50 px-3 sm:px-4 py-2 rounded-b-lg text-center sm:text-left">
-            <div class="text-xs">
-              <NuxtLink to="/health-records" class="font-medium text-gray-700 hover:text-gray-900">View alerts →</NuxtLink>
-            </div>
-          </div>
-        </div>
-
-        <div class="w-full bg-white overflow-hidden shadow-sm rounded-lg">
-          <div class="p-3 sm:p-4">
-            <div class="flex flex-col items-center gap-2 text-center sm:flex-row sm:items-center sm:gap-3 sm:text-left">
-              <div class="flex-shrink-0">
-                <svg class="h-5 sm:h-6 w-5 sm:w-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                </svg>
-              </div>
-              <div class="min-w-0 flex-1 text-center sm:text-left">
-                <dl>
-                  <dt class="text-xs font-medium text-gray-500 truncate">Milk Production</dt>
-                  <dd class="text-xl font-semibold text-gray-900">{{ totalMilkProduction }}L</dd>
-                </dl>
-              </div>
-            </div>
-          </div>
-          <div class="bg-gray-50 px-3 sm:px-4 py-2 rounded-b-lg text-center sm:text-left">
-            <div class="text-xs">
-              <NuxtLink to="/milk-production" class="font-medium text-gray-700 hover:text-gray-900">View details →</NuxtLink>
-            </div>
-          </div>
-        </div>
-      </div>
+          <NuxtLink :to="stat.to" class="flex items-center justify-between border-t border-slate-100 bg-slate-50/80 px-5 py-3 text-sm font-medium text-slate-600 transition group-hover:bg-emerald-50 group-hover:text-emerald-800">
+            <span>{{ stat.detail }}</span>
+            <Icon name="lucide:arrow-right" class="h-4 w-4 transition group-hover:translate-x-0.5" />
+          </NuxtLink>
+        </article>
+      </section>
 
       <!-- Quick Actions -->
       <div class="grid grid-cols-1 gap-4 lg:grid-cols-2 mb-8">
-        <div class="w-full bg-white shadow-sm rounded-lg">
-          <div class="px-3 sm:px-4 py-3 border-b border-gray-200">
-            <h3 class="text-sm sm:text-base font-medium text-gray-900">Quick Actions</h3>
+        <div class="w-full overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+          <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+            <div>
+              <h3 class="text-base font-semibold text-slate-900">Quick actions</h3>
+              <p class="mt-1 text-sm text-slate-500">Jump into the work you do most.</p>
+            </div>
+            <Icon name="lucide:move-right" class="h-5 w-5 text-slate-400" />
           </div>
-          <div class="p-3 sm:p-4">
-            <div class="grid grid-cols-1 gap-2 sm:gap-3 sm:grid-cols-2">
+          <div class="p-4 sm:p-5">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <NuxtLink
                 to="/add-cow"
-                class="flex items-center justify-center px-3 py-2.5 sm:py-2 border border-gray-300 rounded-md shadow-sm text-xs font-medium text-gray-700 bg-white hover:bg-gray-50 active:bg-gray-100"
+                class="group flex min-h-12 items-center gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm font-medium text-slate-700 transition hover:border-emerald-200 hover:bg-emerald-50/60 hover:text-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2"
               >
-                <Icon name="lucide:square-plus" class="mr-2 h-4 w-4" />
+                <Icon name="lucide:square-plus" class="h-5 w-5 text-emerald-700" />
                 Add Cow
               </NuxtLink>
               <NuxtLink
                 to="/cows"
-                class="flex items-center justify-center px-3 py-2.5 sm:py-2 border border-gray-300 rounded-md shadow-sm text-xs font-medium text-gray-700 bg-white hover:bg-gray-50 active:bg-gray-100"
+                class="group flex min-h-12 items-center gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm font-medium text-slate-700 transition hover:border-emerald-200 hover:bg-emerald-50/60 hover:text-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2"
               >
-                <Icon name="lucide:clipboard-list" class="mr-2 h-4 w-4" />
+                <Icon name="lucide:clipboard-list" class="h-5 w-5 text-slate-500" />
                 Search Cows
               </NuxtLink>
               <NuxtLink
                 to="/milk-production"
-                class="flex items-center justify-center px-3 py-2.5 sm:py-2 border border-gray-300 rounded-md shadow-sm text-xs font-medium text-gray-700 bg-white hover:bg-gray-50 active:bg-gray-100"
+                class="group flex min-h-12 items-center gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm font-medium text-slate-700 transition hover:border-sky-200 hover:bg-sky-50/60 hover:text-sky-900 focus:outline-none focus:ring-2 focus:ring-sky-600 focus:ring-offset-2"
               >
-                <Icon name="lucide:milk" class="mr-2 h-4 w-4" />
+                <Icon name="lucide:milk" class="h-5 w-5 text-sky-700" />
                 Milk Production
               </NuxtLink>
               <NuxtLink
                 to="/health-records"
-                class="flex items-center justify-center px-3 py-2.5 sm:py-2 border border-gray-300 rounded-md shadow-sm text-xs font-medium text-gray-700 bg-white hover:bg-gray-50 active:bg-gray-100"
+                class="group flex min-h-12 items-center gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm font-medium text-slate-700 transition hover:border-rose-200 hover:bg-rose-50/60 hover:text-rose-900 focus:outline-none focus:ring-2 focus:ring-rose-600 focus:ring-offset-2"
               >
-                <Icon name="lucide:heart-pulse" class="mr-2 h-4 w-4" />
+                <Icon name="lucide:heart-pulse" class="h-5 w-5 text-rose-700" />
                 Health Records
               </NuxtLink>
               <NuxtLink
                 to="/breeding"
-                class="flex items-center justify-center px-3 py-2.5 sm:py-2 border border-gray-300 rounded-md shadow-sm text-xs font-medium text-gray-700 bg-white hover:bg-gray-50 active:bg-gray-100"
+                class="group flex min-h-12 items-center gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm font-medium text-slate-700 transition hover:border-violet-200 hover:bg-violet-50/60 hover:text-violet-900 focus:outline-none focus:ring-2 focus:ring-violet-600 focus:ring-offset-2"
               >
-                <Icon name="lucide:repeat-2" class="mr-2 h-4 w-4" />
+                <Icon name="lucide:repeat-2" class="h-5 w-5 text-violet-700" />
                 Breeding
               </NuxtLink>
             </div>
@@ -158,26 +129,26 @@
         </div>
 
         <!-- Today's Herd Production Summary -->
-        <div class="w-full bg-white shadow-sm rounded-lg">
-          <div class="px-3 sm:px-4 py-3 border-b border-gray-200 flex items-center justify-between">
-            <h3 class="text-sm sm:text-base font-medium text-gray-900">Today's Herd Production</h3>
-            <span class="text-xs text-gray-500">Auto-updated</span>
+        <div class="w-full overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+          <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+            <div>
+              <h3 class="text-base font-semibold text-slate-900">Today’s milk production</h3>
+              <p class="mt-1 text-sm text-slate-500">Your herd’s daily totals at a glance.</p>
+            </div>
+            <span class="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800">Today</span>
           </div>
-          <div class="p-3 sm:p-4">
+          <div class="p-4 sm:p-5">
             <LoadingState v-if="loadingProduction" :boxed="false" text="Loading production data..." size="sm" :use-icon="false" />
-            <EmptyState
-              v-else-if="todayProduction.totalCows === 0"
-              :boxed="false"
-              icon="lucide:milk"
-              title="No production recorded today"
-              description="Start by recording milk production for your cows."
-            >
-              <template #actions>
-                <UButton to="/milk-production" color="primary" icon="i-lucide-plus">
-                  Record production
-                </UButton>
-              </template>
-            </EmptyState>
+            <div v-else-if="todayProduction.totalCows === 0" class="flex min-h-52 flex-col items-center justify-center rounded-xl bg-slate-50/80 px-5 py-8 text-center">
+              <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-100 text-sky-700">
+                <Icon name="lucide:milk" class="h-6 w-6" />
+              </span>
+              <h4 class="mt-4 text-sm font-semibold text-slate-900">No milk recorded today</h4>
+              <p class="mt-1 max-w-xs text-sm leading-5 text-slate-500">When you add a milking record, your daily totals will appear here.</p>
+              <UButton to="/milk-production" color="primary" variant="soft" icon="i-lucide-plus" class="mt-4">
+                Record milk
+              </UButton>
+            </div>
             <div v-else class="space-y-3">
               <!-- Summary Stats -->
               <div class="grid grid-cols-2 gap-3">
@@ -228,16 +199,21 @@
       </div>
 
       <!-- Upcoming Events -->
-      <div class="w-full bg-white shadow-sm rounded-lg">
-        <div class="px-3 sm:px-4 py-3 border-b border-gray-200">
-          <h3 class="text-sm sm:text-base font-medium text-gray-900">Upcoming Events & Alerts</h3>
+      <div class="w-full overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+        <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+          <div>
+            <h3 class="text-base font-semibold text-slate-900">Upcoming events & alerts</h3>
+            <p class="mt-1 text-sm text-slate-500">Important dates for your herd.</p>
+          </div>
+          <NuxtLink to="/health-records" class="text-sm font-medium text-emerald-800 hover:text-emerald-900">Health records <Icon name="lucide:arrow-up-right" class="inline h-4 w-4" /></NuxtLink>
         </div>
-        <div class="p-3 sm:p-4">
-          <div v-if="upcomingEvents.length === 0" class="text-center py-6">
-            <svg class="mx-auto h-10 w-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <p class="mt-2 text-xs text-gray-500">No upcoming events</p>
+        <div class="p-4 sm:p-5">
+          <div v-if="upcomingEvents.length === 0" class="flex min-h-36 flex-col items-center justify-center rounded-xl bg-slate-50/80 px-5 py-7 text-center">
+            <span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+              <Icon name="lucide:calendar-check-2" class="h-5 w-5" />
+            </span>
+            <p class="mt-3 text-sm font-semibold text-slate-900">You’re all caught up</p>
+            <p class="mt-1 text-sm text-slate-500">Upcoming care reminders will appear here.</p>
           </div>
           <ul v-else class="divide-y divide-gray-200">
             <li v-for="event in upcomingEvents" :key="event.id">
@@ -280,10 +256,10 @@
 <script setup>
 import { formatRelativeStatus } from '~/utils/formatDate'
 
-const { cows, fetchStats: fetchCowStats } = useCows()
+const { cows, fetchCows } = useCows()
 const { getAlertNavigationUrl } = useAlertNavigation()
 const { getOverdueVaccinations, fetchUpcomingEvents, updateHealthRecord } = useHealthRecords()
-const { fetchProduction } = useMilkProduction()
+const { fetchMilkProduction } = useMilkProduction()
 const toast = useAppToast()
 
 const cowsCount = ref(0)
@@ -308,6 +284,46 @@ const todayProduction = ref({
   evening: 0,
   avgPerCow: 0
 })
+
+const dashboardStats = computed(() => [
+  {
+    label: 'Total cows',
+    value: loading.value ? '—' : cowsCount.value,
+    isCow: true,
+    iconBackground: 'bg-emerald-50',
+    iconColor: 'text-emerald-700',
+    detail: 'View herd',
+    to: '/cows'
+  },
+  {
+    label: 'Active cows',
+    value: loading.value ? '—' : activeCowsCount.value,
+    icon: 'lucide:circle-check',
+    iconBackground: 'bg-sky-50',
+    iconColor: 'text-sky-700',
+    detail: 'See active cows',
+    to: '/cows'
+  },
+  {
+    label: 'Health alerts',
+    value: loading.value ? '—' : healthAlertsCount.value,
+    icon: 'lucide:heart-pulse',
+    iconBackground: 'bg-rose-50',
+    iconColor: 'text-rose-700',
+    detail: healthAlertsCount.value ? 'Review alerts' : 'All clear',
+    to: '/health-records'
+  },
+  {
+    label: 'Milk today',
+    value: loadingProduction.value ? '—' : totalMilkProduction.value,
+    unit: loadingProduction.value ? '' : 'L',
+    icon: 'lucide:milk',
+    iconBackground: 'bg-violet-50',
+    iconColor: 'text-violet-700',
+    detail: 'View production',
+    to: '/milk-production'
+  }
+])
 
 // Expose format helper to template
 const formatDate = formatRelativeStatus
@@ -443,7 +459,8 @@ async function fetchTodayProductionData() {
     const today = new Date().toISOString().split('T')[0]
     
     // Fetch records for today
-    const milkData = await fetchProduction(today)
+    const milkRecords = await fetchMilkProduction()
+    const milkData = milkRecords.filter(record => record.production_date === today)
     
     if (milkData && milkData.length > 0) {
       const morning = milkData.reduce((sum, r) => sum + Number.parseFloat(r.morning_yield || 0), 0)
@@ -482,19 +499,18 @@ const loadDashboardData = async () => {
   loading.value = true
   
   try {
-     // Parallel fetch for independent data
-     const [stats] = await Promise.all([
-        fetchCowStats(),
-        fetchTodayProductionData() // This sets todayProduction.value internally
+     // Fetch cows first. Its authenticated API request also syncs the Clerk
+     // profile and ensures the user's farm exists before dependent requests.
+     const herd = await fetchCows()
+     cowsCount.value = herd.length
+     activeCowsCount.value = herd.filter(cow => cow.status === 'active').length
+
+     // Fetch independent dashboard data after the profile/farm bootstrap.
+     const [events] = await Promise.all([
+        fetchHealthAlerts(),
+        fetchTodayProductionData()
      ])
-     
-     if (stats) {
-        cowsCount.value = stats.total
-        activeCowsCount.value = stats.active
-     }
-     
-     // Fetch alerts
-     upcomingEvents.value = await fetchHealthAlerts()
+     upcomingEvents.value = events
      healthAlertsCount.value = upcomingEvents.value.filter(e => e.type === 'overdue' || e.type === 'due_today').length
      
      // Set total for stat card

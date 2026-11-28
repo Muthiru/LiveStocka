@@ -12,7 +12,7 @@ export interface Cow {
   farm_id: string
   name: string
   breed?: string
-  tag_id: string
+  tag_id: string | null
   color?: string
   age?: number
   weight?: number
@@ -101,11 +101,6 @@ export interface ToastMessage {
   }
 }
 
-export interface SupabaseResponse<T> {
-  data: T | null
-  error: Error | null
-}
-
 export interface ApiError {
   message: string
   code?: string
@@ -163,6 +158,18 @@ export interface HealthRecordFormData {
   vet_name?: string
   vet_contact?: string
   cost?: string
+  notes?: string
+}
+
+export interface MilkProductionFormData {
+  cow_id: string
+  production_date: string
+  morning_yield?: string
+  morning_time?: string
+  midday_yield?: string
+  midday_time?: string
+  evening_yield?: string
+  evening_time?: string
   notes?: string
 }
 

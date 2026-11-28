@@ -1,0 +1,31 @@
+#!/bin/sh
+# Pre-push hook: Run comprehensive tests before pushing to remote
+# Installed by Husky
+
+echo "🚀 Running pre-push checks..."
+
+cd apps/web
+
+# Run full test suite with coverage
+echo "🧪 Running full test suite with coverage..."
+npm run test:coverage --silent
+if [ $? -ne 0 ]; then
+  echo "❌ Tests failed! Cannot push to remote."
+  echo "   Fix failing tests and run 'npm run test:coverage' to verify."
+  exit 1
+fi
+
+# Check coverage threshold
+echo "📊 Checking coverage threshold..."
+COVERAGE=$(npm run test:coverage 2>/dev/null | grep -o "[0-9]*\.[0-9]*" | tail -1)
+THRESHOLD=80
+
+if (( $(echo "$COVERAGE < $THRESHOLD" | bc -l 2>/dev/null || echo "1") )); then
+  echo "⚠️  Coverage ${COVERAGE}% is below threshold ${THRESHOLD}%"
+  echo "   Add more tests to improve coverage."
+  exit 1
+fi
+
+echo "✅ Pre-push checks passed!"
+echo "   Coverage: ${COVERAGE}%"
+exit 0

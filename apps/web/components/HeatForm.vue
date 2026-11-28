@@ -93,35 +93,19 @@ const intensity = ref('moderate')
 const signs = ref<string[]>([])
 const signsList = ['Mounting behavior', 'Mucus discharge', 'Restlessness', 'Decreased appetite', 'Vocalization', 'Swollen vulva']
 
-const { $supabase } = useNuxtApp()
+const { createHeatEvent } = useBreedingEvents()
 
 const op = useAsyncOperation(async () => {
-  // Call heatService edge function with create_heat_event path
-  const { data, error: invokeError } = await $supabase.functions.invoke('heatService/create_heat_event', {
-    method: 'POST',
-    body: {
-      cow_id: props.cowId,
-      event_time: event_time.value,
-      intensity: intensity.value,
-      signs: signs.value,
-      detected_by: detected_by.value || null,
-      notes: notes.value || null
-    }
+  if (!props.cowId) throw new Error('Cow ID is required')
+  const result = await createHeatEvent({
+    cow_id: props.cowId,
+    signs: signs.value,
+    event_time: event_time.value,
+    intensity: intensity.value,
+    detected_by: detected_by.value,
+    notes: notes.value
   })
-  
-  if (invokeError) {
-    console.error('create_heat_event edge function error:', invokeError)
-    throw new Error(invokeError.message || 'create_heat_event failed')
-  }
-  
-  // Reset form on success
-  event_time.value = defaultEventTime
-  intensity.value = 'moderate'
-  signs.value = []
-  detected_by.value = ''
-  notes.value = ''
-  
-  return data
+  return result
 })
 
 const loading = op.loading
