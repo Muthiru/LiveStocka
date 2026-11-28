@@ -55,7 +55,7 @@
             <div>
               <div class="text-xs text-gray-500">Sire (Father)</div>
               <div v-if="sire" class="font-medium text-blue-900 cursor-pointer hover:underline" @click="$emit('select-cow', sire.id)">
-                {{ sire.name }} <span class="text-gray-400 text-xs">({{ sire.tag_id }})</span>
+                {{ sire.name }} <span v-if="sire.tag_id" class="text-gray-400 text-xs">({{ sire.tag_id }})</span>
               </div>
               <div v-else class="text-sm text-gray-400 italic">Unknown</div>
             </div>
@@ -67,7 +67,7 @@
             <div>
               <div class="text-xs text-gray-500">Dam (Mother)</div>
                <div v-if="dam" class="font-medium text-pink-900 cursor-pointer hover:underline" @click="$emit('select-cow', dam.id)">
-                {{ dam.name }} <span class="text-gray-400 text-xs">({{ dam.tag_id }})</span>
+                {{ dam.name }} <span v-if="dam.tag_id" class="text-gray-400 text-xs">({{ dam.tag_id }})</span>
               </div>
               <div v-else class="text-sm text-gray-400 italic">Unknown</div>
             </div>

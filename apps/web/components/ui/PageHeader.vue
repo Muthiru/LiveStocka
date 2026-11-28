@@ -1,6 +1,6 @@
 <template>
   <div class="mb-6 sm:mb-8">
-    <div class="sticky top-14 z-20 rounded-2xl border border-slate-200 bg-white px-4 py-4 shadow-sm sm:static sm:top-auto sm:px-0 sm:py-0 sm:shadow-none">
+    <div class="rounded-2xl border border-slate-200 bg-white px-4 py-4 shadow-sm sm:px-0 sm:py-0 sm:shadow-none">
       <div class="relative sm:hidden">
         <div v-if="resolvedBackTo" class="absolute left-0 top-0">
           <UButton

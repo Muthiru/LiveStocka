@@ -49,12 +49,12 @@
                   id="cow_id"
                   v-model="formData.cow_id"
                   required
-                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                  class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-[#8a9075] focus:ring-4 focus:ring-[#6b705c]/15"
                   :disabled="isEdit"
                 >
                   <option value="">Select a cow</option>
                   <option v-for="cow in cows" :key="cow.id" :value="cow.id">
-                    {{ cow.name }} ({{ cow.tag_id }})
+                    {{ cow.name }}{{ cow.tag_id ? ` (${cow.tag_id})` : '' }}
                   </option>
                 </select>
               </div>
@@ -67,7 +67,7 @@
                   id="record_type"
                   v-model="formData.record_type"
                   required
-                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                  class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-[#8a9075] focus:ring-4 focus:ring-[#6b705c]/15"
                 >
                   <option value="">Select type</option>
                   <option value="vaccination">Vaccination</option>
@@ -351,7 +351,7 @@
                 form="health-record-form"
                 color="neutral"
                 :loading="saving"
-                class="bg-green-600 text-white hover:bg-green-700"
+                class="bg-[#6b705c] text-white hover:bg-[#555a48]"
               >
                 {{ isEdit ? 'Update record' : 'Add record' }}
               </UButton>
@@ -363,34 +363,31 @@
   </UModal>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { Cow, HealthRecord, HealthRecordFormData } from '~/types'
 
-const props = defineProps({
-  modelValue: {
-    type: Boolean,
-    default: false
-  },
-  record: {
-    type: Object,
-    default: null
-  },
-  cows: {
-    type: Array,
-    default: () => []
-  },
-  preselectedCowId: {
-    type: String,
-    default: null
-  }
+const props = withDefaults(defineProps<{
+  modelValue?: boolean
+  record?: HealthRecord | null
+  cows?: Cow[]
+  preselectedCowId?: string | null
+}>(), {
+  modelValue: false,
+  record: null,
+  cows: () => [],
+  preselectedCowId: null
 })
 
-const emit = defineEmits(['update:modelValue', 'save'])
+const emit = defineEmits<{
+  'update:modelValue': [value: boolean]
+  save: []
+}>()
 
 const { addHealthRecord, updateHealthRecord } = useHealthRecords()
 
 const saving = ref(false)
 const isEdit = computed(() => !!props.record?.id)
-const setOpen = (value) => {
+const setOpen = (value: boolean) => {
   emit('update:modelValue', value)
   if (!value) {
     setTimeout(() => {
@@ -401,7 +398,7 @@ const setOpen = (value) => {
 
 const todayDate = computed(() => new Date().toISOString().split('T')[0])
 
-const formData = ref({
+const formData = ref<HealthRecordFormData>({
   cow_id: '',
   record_type: '',
   record_date: new Date().toISOString().split('T')[0],
@@ -435,7 +432,10 @@ watch(() => props.modelValue, (isOpen) => {
     if (props.record && Object.keys(props.record).length > 0) {
       formData.value = {
         ...formData.value,
-        ...props.record
+        ...props.record,
+        record_time: props.record.record_time?.slice(0, 5) || '',
+        next_checkup_date: props.record.next_checkup_date?.slice(0, 10) || '',
+        cost: props.record.cost == null ? '' : String(props.record.cost)
       }
     }
   }
@@ -446,7 +446,10 @@ watch(() => props.record, (newRecord) => {
   if (props.modelValue && newRecord && Object.keys(newRecord).length > 0) {
     formData.value = {
       ...formData.value,
-      ...newRecord
+      ...newRecord,
+      record_time: newRecord.record_time?.slice(0, 5) || '',
+      next_checkup_date: newRecord.next_checkup_date?.slice(0, 10) || '',
+      cost: newRecord.cost == null ? '' : String(newRecord.cost)
     }
   }
 }, { deep: true })
@@ -481,15 +484,14 @@ const handleSubmit = async () => {
   
   try {
     // Clean up empty fields
-    const cleanData = Object.entries(formData.value).reduce((acc, [key, value]) => {
-      if (value !== '' && value !== null) {
-        acc[key] = value
-      }
-      return acc
-    }, {})
+    const cleanData = isEdit.value
+      ? { ...formData.value }
+      : Object.fromEntries(
+          Object.entries(formData.value).filter(([, value]) => value !== '' && value !== null)
+        ) as HealthRecordFormData
 
-    let result
-    if (isEdit.value) {
+    let result: HealthRecord | null
+    if (props.record?.id) {
       result = await updateHealthRecord(props.record.id, cleanData)
     } else {
       result = await addHealthRecord(cleanData)

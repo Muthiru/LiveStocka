@@ -42,6 +42,7 @@ export default defineEventHandler(async (event) => {
     return { success: true, data: healthRecord }
   } catch (error) {
     console.error('Error creating health record:', error)
+    if (error && typeof error === 'object' && 'statusCode' in error) throw error
     if (error instanceof Error) {
       throw createError({ statusCode: 500, statusMessage: error.message })
     }

@@ -1,153 +1,170 @@
 <template>
-  <div class="mx-auto w-[calc(100%-1.5rem)] max-w-7xl py-4 sm:w-full sm:py-6">
-    <div class="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-start sm:justify-between">
-      <div>
-        <p class="text-gray-600 text-sm md:text-base">Record and monitor daily milk yields for your herd</p>
-      </div>
+  <div class="mx-auto w-[calc(100%-1.5rem)] max-w-7xl space-y-6 py-4 sm:w-full sm:space-y-7 sm:py-6">
+    <section class="overflow-hidden rounded-3xl border border-stone-200 bg-gradient-to-br from-[#f4f2e9] via-white to-[#edf1e8] p-5 shadow-sm sm:p-7">
+      <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+        <div class="max-w-2xl">
+          <p class="mb-2 text-xs font-bold uppercase tracking-[0.22em] text-[#6b705c]">Milk room</p>
+          <h2 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">A clear picture of every milking.</h2>
+          <p class="mt-2 text-sm leading-6 text-slate-600 sm:text-base">Log each session, see daily herd totals, and keep a searchable history for every cow.</p>
+        </div>
       <NuxtLink
         to="/bulk-milk-entry"
-        class="inline-flex items-center justify-center rounded-lg bg-gray-700 px-4 py-2 text-sm font-medium text-white transition hover:bg-gray-800 sm:text-base"
+        class="inline-flex items-center justify-center rounded-xl bg-[#6b705c] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#555a48] focus:outline-none focus:ring-4 focus:ring-[#6b705c]/20 sm:text-base"
       >
         <Icon name="lucide:clipboard-list" class="w-5 h-5 mr-2" />
         Bulk Entry
       </NuxtLink>
-    </div>
+      </div>
+    </section>
 
-    <!-- Add New Entry Form -->
-    <div class="mb-8 rounded-lg bg-white p-3 shadow-sm sm:p-4">
-      <h2 class="mb-4 text-base font-semibold text-gray-900 sm:text-lg">Record Milk Production</h2>
+    <!-- Daily milk record form -->
+    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div class="border-b border-slate-100 px-4 py-4 sm:px-6">
+        <h2 class="text-lg font-bold text-slate-900 sm:text-xl">Daily milk record</h2>
+        <p class="mt-1 text-sm text-slate-500">One record per cow per day. Enter each milking session below.</p>
+      </div>
+      <div class="p-4 sm:p-6">
+      <div v-if="cowsError" class="mb-5 flex flex-col gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex items-start gap-3"><Icon name="lucide:cloud-alert" class="mt-0.5 h-5 w-5 shrink-0 text-rose-600" /><div><p class="font-semibold text-rose-900">Cow list couldn’t be loaded</p><p class="mt-1 text-sm text-rose-700">{{ cowsError }}</p></div></div>
+        <button type="button" class="rounded-xl bg-[#6b705c] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#555a48]" @click="loadCows">Try again</button>
+      </div>
+      <div v-else-if="!cowsLoading && milkableCows.length === 0" class="mb-5 flex flex-col gap-3 rounded-2xl border border-[#dfe3d5] bg-[#f4f5f0] p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex items-start gap-3">
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#6b705c]"><Icon name="lucide:milk-off" class="h-5 w-5" /></span>
+          <div><p class="font-semibold text-slate-900">No milking cows available yet</p><p class="mt-1 text-sm text-slate-600">Add a cow or update a cow’s status to active or dry to start recording production.</p></div>
+        </div>
+        <NuxtLink to="/add-cow" class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#6b705c] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#555a48]"><Icon name="lucide:plus" class="h-4 w-4" />Add a cow</NuxtLink>
+      </div>
+
+      <div v-if="existingRecordForEntry" class="mb-5 flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p class="font-semibold text-amber-950">A daily record already exists for this cow.</p>
+          <p class="mt-1 text-sm text-amber-800">Open it to add or change sessions. Your new amounts will be carried into the edit form.</p>
+        </div>
+        <button
+          type="button"
+          class="shrink-0 rounded-xl bg-[#6b705c] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#555a48]"
+          @click="editExistingRecordForEntry"
+        >
+          Edit existing record
+        </button>
+      </div>
       
       <form class="space-y-4" @submit.prevent="addProduction">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <!-- Cow Selection -->
           <div>
-            <label for="cow_id" class="block text-sm font-medium text-gray-700 mb-2">
-              Select Cow *
-            </label>
+            <label for="cow_id" class="mb-2 block text-sm font-semibold text-slate-700">Cow <span class="text-rose-600">*</span></label>
             <select
               id="cow_id"
               v-model="formData.cow_id"
               required
-              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900 shadow-sm outline-none transition focus:border-[#8a9075] focus:ring-4 focus:ring-[#6b705c]/15"
             >
               <option value="">Choose a cow</option>
               <option v-for="cow in milkableCows" :key="cow.id" :value="cow.id">
-                {{ cow.name }} ({{ cow.tag_id }})
+                {{ cow.name }}{{ cow.tag_id ? ` (${cow.tag_id})` : '' }}
               </option>
             </select>
           </div>
 
           <!-- Production Date -->
           <div>
-            <label for="production_date" class="block text-sm font-medium text-gray-700 mb-2">
-              Production Date *
-            </label>
+            <label for="production_date" class="mb-2 block text-sm font-semibold text-slate-700">Production date <span class="text-rose-600">*</span></label>
             <input
               id="production_date"
               v-model="formData.production_date"
               type="date"
               required
               :max="todayDate"
-              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900 shadow-sm outline-none transition focus:border-[#8a9075] focus:ring-4 focus:ring-[#6b705c]/15"
             >
           </div>
 
-          <!-- Morning Yield -->
-          <div>
-            <label for="morning_yield" class="block text-sm font-medium text-gray-700 mb-2">
-              Morning Yield (liters)
-            </label>
-            <input
-              id="morning_yield"
-              v-model="formData.morning_yield"
-              type="number"
-              step="0.01"
-              min="0"
-              placeholder="e.g., 12.50"
-              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
-            >
-          </div>
+        </div>
 
-          <!-- Morning Time -->
+        <div class="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <label for="morning_time" class="block text-sm font-medium text-gray-700 mb-2">
-              Morning Time
-            </label>
-            <input
-              id="morning_time"
-              v-model="formData.morning_time"
-              type="time"
-              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
-            >
+            <p class="text-sm font-bold text-slate-900">Milking sessions</p>
+            <p class="mt-1 text-xs text-slate-500">Times are captured when a yield is entered. The active session follows your local time.</p>
           </div>
-
-          <!-- Evening Yield -->
-          <div>
-            <label for="evening_yield" class="block text-sm font-medium text-gray-700 mb-2">
-              Evening Yield (liters)
-            </label>
-            <input
-              id="evening_yield"
-              v-model="formData.evening_yield"
-              type="number"
-              step="0.01"
-              min="0"
-              placeholder="e.g., 11.80"
-              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
-            >
-          </div>
-
-          <!-- Evening Time -->
-          <div>
-            <label for="evening_time" class="block text-sm font-medium text-gray-700 mb-2">
-              Evening Time
-            </label>
-            <input
-              id="evening_time"
-              v-model="formData.evening_time"
-              type="time"
-              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
-            >
-          </div>
-
-          <!-- Midday Yield (for 3x daily milking) -->
-          <div>
-            <label for="midday_yield" class="block text-sm font-medium text-gray-700 mb-2">
-              Midday Yield (liters)
-              <span class="text-gray-400 font-normal text-xs ml-1">(optional - for 3x milking)</span>
-            </label>
-            <input
-              id="midday_yield"
-              v-model="formData.midday_yield"
-              type="number"
-              step="0.01"
-              min="0"
-              placeholder="e.g., 8.00"
-              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
-            >
-          </div>
-
-          <!-- Midday Time -->
-          <div>
-            <label for="midday_time" class="block text-sm font-medium text-gray-700 mb-2">
-              Midday Time
-            </label>
-            <input
-              id="midday_time"
-              v-model="formData.midday_time"
-              type="time"
-              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
-            >
-          </div>
-
-          <!-- Total (Calculated) -->
-          <div>
-            <span class="block text-sm font-medium text-gray-700 mb-2">
-              Total Daily Yield
-            </span>
-            <div class="w-full px-4 py-2 border border-gray-200 rounded-lg bg-gray-50 text-gray-600 font-medium">
-              {{ calculatedTotal }} liters
+          <span class="mt-1 text-[11px] font-medium text-[#626b4e] sm:mt-0">{{ currentTimeLabel }}</span>
+        </div>
+        <div class="grid grid-cols-1 gap-3 lg:grid-cols-3">
+          <section class="relative overflow-hidden rounded-2xl border bg-white p-4 transition duration-200" :class="activeSession === 'morning' ? 'border-[#7d8765] shadow-lg shadow-[#626b4e]/10 ring-1 ring-[#7d8765]' : 'border-stone-200 shadow-sm hover:border-[#bdc4ad] hover:shadow-md'">
+            <div class="absolute inset-x-0 top-0 h-1" :class="activeSession === 'morning' ? 'bg-[#788260]' : 'bg-[#dfe4d6]'" />
+            <div class="mb-4 flex items-center justify-between gap-2 pt-1">
+              <div class="flex items-center gap-3">
+                <span class="flex h-10 w-10 items-center justify-center rounded-xl" :class="activeSession === 'morning' ? 'bg-[#626b4e] text-white' : 'bg-[#f0f1e9] text-[#626b4e]'">
+                  <Icon name="lucide:sunrise" class="h-5 w-5" />
+                </span>
+                <h3 class="font-bold text-slate-900">Morning</h3>
+              </div>
+              <span v-if="activeSession === 'morning'" class="rounded-full bg-[#e7eadc] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#50583f]">Active now</span>
             </div>
+            <label for="morning_yield" class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">Milk yield</label>
+            <div class="relative">
+              <input id="morning_yield" v-model="formData.morning_yield" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00" class="w-full rounded-xl border border-stone-200 bg-[#fbfbf9] px-3 py-3 pr-12 text-lg font-semibold text-slate-900 outline-none transition placeholder:text-slate-300 focus:border-[#788260] focus:bg-white focus:ring-4 focus:ring-[#626b4e]/10" @input="captureEntryTime('morning', $event)">
+              <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm font-semibold text-slate-400">L</span>
+            </div>
+            <div class="mt-3 flex min-h-9 items-center justify-between gap-2 rounded-xl bg-stone-50 px-3 py-2">
+              <span class="flex min-w-0 items-center gap-2 text-xs text-slate-600"><Icon name="lucide:clock-3" class="h-4 w-4 shrink-0 text-[#788260]" />{{ formData.morning_time ? `Captured ${formatTimeDisplay(formData.morning_time)}` : 'Time captured on entry' }}</span>
+              <button type="button" aria-label="Adjust morning milking time" class="shrink-0 text-xs font-semibold text-[#626b4e] hover:text-[#3f4733]" @click="toggleTimeAdjustment('morning')">{{ timeAdjustmentSession === 'morning' ? 'Done' : 'Adjust' }}</button>
+            </div>
+            <ScrollableTimePicker v-if="timeAdjustmentSession === 'morning'" v-model="formData.morning_time" label="Adjust morning milking time" class="mt-2" />
+          </section>
+
+          <section class="relative overflow-hidden rounded-2xl border bg-white p-4 transition duration-200" :class="activeSession === 'midday' ? 'border-[#7d8765] shadow-lg shadow-[#626b4e]/10 ring-1 ring-[#7d8765]' : 'border-stone-200 shadow-sm hover:border-[#bdc4ad] hover:shadow-md'">
+            <div class="absolute inset-x-0 top-0 h-1" :class="activeSession === 'midday' ? 'bg-[#788260]' : 'bg-[#dfe4d6]'" />
+            <div class="mb-4 flex items-center justify-between gap-2 pt-1">
+              <div class="flex items-center gap-3">
+                <span class="flex h-10 w-10 items-center justify-center rounded-xl" :class="activeSession === 'midday' ? 'bg-[#626b4e] text-white' : 'bg-[#f0f1e9] text-[#626b4e]'">
+                  <Icon name="lucide:sun" class="h-5 w-5" />
+                </span>
+                <h3 class="font-bold text-slate-900">Midday</h3>
+              </div>
+              <span v-if="activeSession === 'midday'" class="rounded-full bg-[#e7eadc] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#50583f]">Active now</span>
+            </div>
+            <label for="midday_yield" class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">Milk yield</label>
+            <div class="relative">
+              <input id="midday_yield" v-model="formData.midday_yield" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00" class="w-full rounded-xl border border-stone-200 bg-[#fbfbf9] px-3 py-3 pr-12 text-lg font-semibold text-slate-900 outline-none transition placeholder:text-slate-300 focus:border-[#788260] focus:bg-white focus:ring-4 focus:ring-[#626b4e]/10" @input="captureEntryTime('midday', $event)">
+              <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm font-semibold text-slate-400">L</span>
+            </div>
+            <div class="mt-3 flex min-h-9 items-center justify-between gap-2 rounded-xl bg-stone-50 px-3 py-2">
+              <span class="flex min-w-0 items-center gap-2 text-xs text-slate-600"><Icon name="lucide:clock-3" class="h-4 w-4 shrink-0 text-[#788260]" />{{ formData.midday_time ? `Captured ${formatTimeDisplay(formData.midday_time)}` : 'Time captured on entry' }}</span>
+              <button type="button" aria-label="Adjust midday milking time" class="shrink-0 text-xs font-semibold text-[#626b4e] hover:text-[#3f4733]" @click="toggleTimeAdjustment('midday')">{{ timeAdjustmentSession === 'midday' ? 'Done' : 'Adjust' }}</button>
+            </div>
+            <ScrollableTimePicker v-if="timeAdjustmentSession === 'midday'" v-model="formData.midday_time" label="Adjust midday milking time" class="mt-2" />
+          </section>
+
+          <section class="relative overflow-hidden rounded-2xl border bg-white p-4 transition duration-200" :class="activeSession === 'evening' ? 'border-[#7d8765] shadow-lg shadow-[#626b4e]/10 ring-1 ring-[#7d8765]' : 'border-stone-200 shadow-sm hover:border-[#bdc4ad] hover:shadow-md'">
+            <div class="absolute inset-x-0 top-0 h-1" :class="activeSession === 'evening' ? 'bg-[#788260]' : 'bg-[#dfe4d6]'" />
+            <div class="mb-4 flex items-center justify-between gap-2 pt-1">
+              <div class="flex items-center gap-3">
+                <span class="flex h-10 w-10 items-center justify-center rounded-xl" :class="activeSession === 'evening' ? 'bg-[#626b4e] text-white' : 'bg-[#f0f1e9] text-[#626b4e]'">
+                  <Icon name="lucide:sunset" class="h-5 w-5" />
+                </span>
+                <h3 class="font-bold text-slate-900">Evening</h3>
+              </div>
+              <span v-if="activeSession === 'evening'" class="rounded-full bg-[#e7eadc] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#50583f]">Active now</span>
+            </div>
+            <label for="evening_yield" class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">Milk yield</label>
+            <div class="relative">
+              <input id="evening_yield" v-model="formData.evening_yield" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00" class="w-full rounded-xl border border-stone-200 bg-[#fbfbf9] px-3 py-3 pr-12 text-lg font-semibold text-slate-900 outline-none transition placeholder:text-slate-300 focus:border-[#788260] focus:bg-white focus:ring-4 focus:ring-[#626b4e]/10" @input="captureEntryTime('evening', $event)">
+              <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm font-semibold text-slate-400">L</span>
+            </div>
+            <div class="mt-3 flex min-h-9 items-center justify-between gap-2 rounded-xl bg-stone-50 px-3 py-2">
+              <span class="flex min-w-0 items-center gap-2 text-xs text-slate-600"><Icon name="lucide:clock-3" class="h-4 w-4 shrink-0 text-[#788260]" />{{ formData.evening_time ? `Captured ${formatTimeDisplay(formData.evening_time)}` : 'Time captured on entry' }}</span>
+              <button type="button" aria-label="Adjust evening milking time" class="shrink-0 text-xs font-semibold text-[#626b4e] hover:text-[#3f4733]" @click="toggleTimeAdjustment('evening')">{{ timeAdjustmentSession === 'evening' ? 'Done' : 'Adjust' }}</button>
+            </div>
+            <ScrollableTimePicker v-if="timeAdjustmentSession === 'evening'" v-model="formData.evening_time" label="Adjust evening milking time" class="mt-2" />
+          </section>
+        </div>
+
+        <div class="flex flex-col gap-3 rounded-2xl bg-gradient-to-br from-[#343d2f] to-[#4d5742] p-4 text-white shadow-md sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <div>
+            <p class="text-sm font-medium text-white/70">Entry total</p>
+            <p class="mt-0.5 text-3xl font-bold tracking-tight">{{ calculatedTotal }} <span class="text-base font-semibold text-white/70">liters</span></p>
           </div>
         </div>
 
@@ -179,28 +196,19 @@
         <div class="flex justify-end">
           <button
             type="submit"
-            :disabled="loading"
-            class="px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition disabled:bg-gray-400 disabled:cursor-not-allowed font-medium"
+            class="rounded-xl bg-[#6b705c] px-6 py-3 font-semibold text-white shadow-sm transition hover:bg-[#555a48] focus:outline-none focus:ring-4 focus:ring-[#6b705c]/20 disabled:cursor-not-allowed disabled:bg-slate-300"
+            :disabled="loading || cowsLoading || milkableCows.length === 0 || Boolean(existingRecordForEntry)"
           >
-            {{ loading ? 'Saving...' : 'Record Production' }}
+            {{ loading ? 'Saving...' : existingRecordForEntry ? 'Record already exists' : 'Save daily record' }}
           </button>
         </div>
       </form>
+      </div>
     </div>
 
     <!-- Statistics Cards -->
-    <div class="mb-8 grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-4">
-      <div class="rounded-lg bg-white p-3 shadow-sm sm:p-4">
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-sm text-gray-600 mb-1">Today's Total</p>
-            <p class="text-2xl font-bold text-gray-900">{{ stats.todayTotal }} L</p>
-          </div>
-          <Icon name="lucide:droplets" class="h-6 w-6 text-gray-600 sm:h-8 sm:w-8" />
-        </div>
-      </div>
-
-      <div class="rounded-lg bg-white p-3 shadow-sm sm:p-4">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+      <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <div class="flex items-center justify-between">
           <div>
             <p class="text-sm text-gray-600 mb-1">This Week</p>
@@ -210,7 +218,7 @@
         </div>
       </div>
 
-      <div class="rounded-lg bg-white p-3 shadow-sm sm:p-4">
+      <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <div class="flex items-center justify-between">
           <div>
             <p class="text-sm text-gray-600 mb-1">This Month</p>
@@ -220,10 +228,10 @@
         </div>
       </div>
 
-      <div class="rounded-lg bg-white p-3 shadow-sm sm:p-4">
+      <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <div class="flex items-center justify-between">
           <div>
-            <p class="text-sm text-gray-600 mb-1">Avg. per Cow</p>
+            <p class="text-sm text-gray-600 mb-1">Avg. per Record</p>
             <p class="text-2xl font-bold text-gray-900">{{ stats.avgPerCow }} L</p>
           </div>
           <Icon name="lucide:trending-up" class="h-6 w-6 text-gray-600 sm:h-8 sm:w-8" />
@@ -232,32 +240,35 @@
     </div>
 
     <!-- Daily Totals Summary (All Cows) -->
-    <div class="mb-8 rounded-lg bg-white p-3 shadow-sm sm:p-4">
-      <h2 class="mb-4 text-base font-semibold text-gray-900 sm:text-lg">Today's Herd Production Summary</h2>
+    <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+      <div class="mb-4">
+        <h2 class="text-lg font-bold text-slate-900 sm:text-xl">Today’s herd total</h2>
+        <p class="mt-1 text-sm text-slate-500">Milk recorded across all cows, grouped by session.</p>
+      </div>
       <div class="grid grid-cols-2 gap-3 md:grid-cols-4 sm:gap-4">
-        <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-center sm:p-4">
-          <Icon name="lucide:sunrise" class="mx-auto mb-2 h-6 w-6 text-amber-600 sm:h-8 sm:w-8" />
-          <p class="text-sm text-gray-600 mb-1">Morning Total</p>
-          <p class="text-xl font-bold text-amber-700">{{ dailyTotals.morning }} L</p>
-          <p class="text-xs text-gray-500 mt-1">{{ dailyTotals.morningCount }} cows</p>
+        <div class="rounded-2xl border border-[#dfe2d5] bg-[#f7f7f2] p-3 text-center sm:p-4">
+          <Icon name="lucide:sunrise" class="mx-auto mb-2 h-6 w-6 text-[#788260] sm:h-8 sm:w-8" />
+          <p class="mb-1 text-sm text-[#5d6351]">Morning Total</p>
+          <p class="text-xl font-bold text-[#50583f]">{{ dailyTotals.morning }} L</p>
+          <p class="mt-1 text-xs text-[#777c6c]">{{ dailyTotals.morningCount }} cows</p>
         </div>
-        <div class="rounded-lg border border-yellow-200 bg-yellow-50 p-3 text-center sm:p-4">
-          <Icon name="lucide:sun" class="mx-auto mb-2 h-6 w-6 text-yellow-600 sm:h-8 sm:w-8" />
-          <p class="text-sm text-gray-600 mb-1">Midday Total</p>
-          <p class="text-xl font-bold text-yellow-700">{{ dailyTotals.midday }} L</p>
-          <p class="text-xs text-gray-500 mt-1">{{ dailyTotals.middayCount }} cows</p>
+        <div class="rounded-2xl border border-[#d9dfd0] bg-[#f1f3ec] p-3 text-center sm:p-4">
+          <Icon name="lucide:sun" class="mx-auto mb-2 h-6 w-6 text-[#707a59] sm:h-8 sm:w-8" />
+          <p class="mb-1 text-sm text-[#5d6351]">Midday Total</p>
+          <p class="text-xl font-bold text-[#50583f]">{{ dailyTotals.midday }} L</p>
+          <p class="mt-1 text-xs text-[#777c6c]">{{ dailyTotals.middayCount }} cows</p>
         </div>
-        <div class="rounded-lg border border-orange-200 bg-orange-50 p-3 text-center sm:p-4">
-          <Icon name="lucide:sunset" class="mx-auto mb-2 h-6 w-6 text-orange-600 sm:h-8 sm:w-8" />
-          <p class="text-sm text-gray-600 mb-1">Evening Total</p>
-          <p class="text-xl font-bold text-orange-700">{{ dailyTotals.evening }} L</p>
-          <p class="text-xs text-gray-500 mt-1">{{ dailyTotals.eveningCount }} cows</p>
+        <div class="rounded-2xl border border-[#e1dfd3] bg-[#f5f4ee] p-3 text-center sm:p-4">
+          <Icon name="lucide:sunset" class="mx-auto mb-2 h-6 w-6 text-[#85866c] sm:h-8 sm:w-8" />
+          <p class="mb-1 text-sm text-[#5d6351]">Evening Total</p>
+          <p class="text-xl font-bold text-[#50583f]">{{ dailyTotals.evening }} L</p>
+          <p class="mt-1 text-xs text-[#777c6c]">{{ dailyTotals.eveningCount }} cows</p>
         </div>
-        <div class="rounded-lg border border-green-200 bg-green-50 p-3 text-center sm:p-4">
-          <Icon name="lucide:milk" class="mx-auto mb-2 h-6 w-6 text-green-600 sm:h-8 sm:w-8" />
-          <p class="text-sm text-gray-600 mb-1">Grand Total</p>
-          <p class="text-xl font-bold text-green-700">{{ dailyTotals.total }} L</p>
-          <p class="text-xs text-gray-500 mt-1">All sessions</p>
+        <div class="rounded-2xl border border-[#bac3a7] bg-[#e7eadc] p-3 text-center shadow-sm sm:p-4">
+          <Icon name="lucide:milk" class="mx-auto mb-2 h-6 w-6 text-[#626b4e] sm:h-8 sm:w-8" />
+          <p class="mb-1 text-sm font-medium text-[#50583f]">Grand Total</p>
+          <p class="text-xl font-bold text-[#3f4733]">{{ dailyTotals.total }} L</p>
+          <p class="mt-1 text-xs text-[#626b4e]">All sessions</p>
         </div>
       </div>
     </div>
@@ -475,7 +486,7 @@
               >
                 <option value="">All Cows</option>
                 <option v-for="cow in cows" :key="cow.id" :value="cow.id">
-                  {{ cow.name }} ({{ cow.tag_id }})
+                  {{ cow.name }}{{ cow.tag_id ? ` (${cow.tag_id})` : '' }}
                 </option>
               </select>
             </div>
@@ -542,7 +553,7 @@
     </div>
 
     <!-- Production History -->
-    <div class="bg-white rounded-lg shadow-md p-4 md:p-6">
+    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-6">
       <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6">
         <h2 class="text-lg md:text-xl font-semibold">Production History</h2>
         
@@ -584,17 +595,65 @@
         <p class="text-gray-600">Loading production records...</p>
       </div>
 
-      <!-- Empty State -->
-      <div v-else-if="filteredProduction.length === 0" class="text-center py-8">
-        <Icon name="lucide:milk-off" class="w-16 h-16 text-gray-300 mx-auto mb-3" />
-        <p class="text-gray-600">No production records found</p>
-        <p class="text-sm text-gray-500 mt-1">Start by adding your first milk production entry above</p>
+      <div v-else-if="historyError" class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-center">
+        <Icon name="lucide:cloud-alert" class="mx-auto h-8 w-8 text-rose-600" />
+        <p class="mt-2 font-semibold text-rose-900">Production history couldn’t be loaded</p>
+        <p class="mt-1 text-sm text-rose-700">{{ historyError }}</p>
+        <button class="mt-4 rounded-xl bg-[#6b705c] px-4 py-2 text-sm font-semibold text-white hover:bg-[#555a48]" @click="loadProductionRecords">Try again</button>
       </div>
 
-      <!-- Production Table -->
-      <div v-else class="overflow-x-auto -mx-4 md:mx-0">
-        <table class="w-full min-w-[640px]">
-          <thead class="bg-gray-50 border-b border-gray-200">
+      <!-- Empty State -->
+      <div v-else-if="filteredProduction.length === 0" class="rounded-2xl bg-stone-50 px-5 py-10 text-center">
+        <Icon name="lucide:milk-off" class="w-16 h-16 text-gray-300 mx-auto mb-3" />
+        <p class="font-semibold text-slate-800">{{ productionRecords.length ? 'No records match these filters' : 'No milk entries yet' }}</p>
+        <p class="mt-1 text-sm text-slate-500">{{ productionRecords.length ? 'Choose a wider date range or another cow to see more history.' : 'Add a milking above to start your production history.' }}</p>
+      </div>
+
+      <!-- Compact production cards on mobile -->
+      <template v-else>
+      <div class="space-y-3 lg:hidden">
+        <article v-for="record in filteredProduction" :key="record.id" class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div class="flex items-start justify-between gap-3 p-4">
+            <div class="min-w-0">
+              <h3 class="truncate font-bold text-slate-900">{{ record.cow_name }}</h3>
+              <p v-if="record.cow_tag_id" class="mt-0.5 text-xs text-slate-500">Tag {{ record.cow_tag_id }}</p>
+              <p class="mt-1 text-xs font-medium text-slate-500">{{ formatDate(record.production_date) }}</p>
+            </div>
+            <div class="shrink-0 text-right">
+              <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Daily total</p>
+              <p class="mt-0.5 text-lg font-bold text-[#48513b]">{{ getRecordTotal(record).toFixed(2) }} <span class="text-xs font-semibold">L</span></p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 border-y border-slate-100 bg-stone-50/70 p-3">
+            <div class="rounded-xl bg-white px-2 py-2 text-center">
+              <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Morning</p>
+              <p class="mt-1 text-sm font-bold text-slate-800">{{ record.morning_yield || 0 }} L</p>
+              <p v-if="record.morning_time" class="mt-0.5 text-[10px] text-slate-500">{{ formatTimeDisplay(record.morning_time) }}</p>
+            </div>
+            <div class="rounded-xl bg-white px-2 py-2 text-center">
+              <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Midday</p>
+              <p class="mt-1 text-sm font-bold text-slate-800">{{ record.midday_yield || 0 }} L</p>
+              <p v-if="record.midday_time && record.midday_yield" class="mt-0.5 text-[10px] text-slate-500">{{ formatTimeDisplay(record.midday_time) }}</p>
+            </div>
+            <div class="rounded-xl bg-white px-2 py-2 text-center">
+              <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Evening</p>
+              <p class="mt-1 text-sm font-bold text-slate-800">{{ record.evening_yield || 0 }} L</p>
+              <p v-if="record.evening_time" class="mt-0.5 text-[10px] text-slate-500">{{ formatTimeDisplay(record.evening_time) }}</p>
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-2 p-3">
+            <button type="button" class="rounded-lg px-3 py-2 text-sm font-semibold text-[#626b4e] hover:bg-[#f0f1e9]" @click="editRecord(record)">Edit</button>
+            <button type="button" class="rounded-lg bg-rose-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-rose-700" @click="deleteRecord(record.id)">Delete</button>
+          </div>
+        </article>
+      </div>
+
+      <!-- Full production table on larger screens -->
+      <div class="hidden overflow-x-auto lg:block">
+        <table class="w-full min-w-[720px]">
+          <thead class="border-b border-slate-200 bg-stone-50">
             <tr>
               <th class="px-3 md:px-4 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Date</th>
               <th class="px-3 md:px-4 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Cow</th>
@@ -606,7 +665,7 @@
             </tr>
           </thead>
           <tbody class="bg-white divide-y divide-gray-200">
-            <tr v-for="record in filteredProduction" :key="record.id" class="hover:bg-gray-50">
+            <tr v-for="record in filteredProduction" :key="record.id" class="transition-colors hover:bg-stone-50/80">
               <td class="px-3 md:px-4 py-3 whitespace-nowrap text-xs md:text-sm text-gray-900">
                 {{ formatDate(record.production_date) }}
               </td>
@@ -627,16 +686,18 @@
                 <div v-if="record.evening_time" class="text-xs text-gray-500 hidden md:block">{{ record.evening_time }}</div>
               </td>
               <td class="px-3 md:px-4 py-3 whitespace-nowrap text-xs md:text-sm font-bold text-gray-900">
-                {{ record.total_yield }} L
+                {{ getRecordTotal(record).toFixed(2) }} L
               </td>
               <td class="px-3 md:px-4 py-3 whitespace-nowrap text-xs md:text-sm space-x-1 md:space-x-2">
                 <button
+                  type="button"
                   class="text-gray-700 hover:text-gray-900 font-medium"
                   @click="editRecord(record)"
                 >
                   Edit
                 </button>
                 <button
+                  type="button"
                   class="inline-flex items-center rounded-lg bg-red-600 px-3 py-1.5 font-medium text-white transition hover:bg-red-700"
                   @click="deleteRecord(record.id)"
                 >
@@ -647,51 +708,93 @@
           </tbody>
         </table>
       </div>
+      </template>
     </div>
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { Cow, MilkProduction } from '~/types'
+import ScrollableTimePicker from '~/components/ui/ScrollableTimePicker.vue'
+
 definePageMeta({
   middleware: 'auth'
 })
 
 const toast = useAppToast()
 const { getAuthToken } = useClerkAuth()
-const { fetchCows, isMilkable } = useCows()
+const { fetchCows, isMilkable, loading: cowsLoading, error: cowsError } = useCows()
+
+type MilkProductionRecord = Omit<MilkProduction, 'total_yield'> & {
+  total_yield: number | string | null
+  cow_name: string
+  cow_tag_id: string | null
+}
+type MilkingSession = 'morning' | 'midday' | 'evening'
+
+const localDateString = (date = new Date()) => {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+const formatDate = (value: string) => new Intl.DateTimeFormat(undefined, {
+  year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC'
+}).format(new Date(`${String(value).slice(0, 10)}T00:00:00Z`))
+const formatTimeDisplay = (value: string) => {
+  const [hours, minutes] = value.split(':').map(Number)
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return value
+  return new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
+    .format(new Date(2000, 0, 1, hours, minutes))
+}
+const getRecordTotal = (record: MilkProductionRecord) => {
+  if (record.total_yield !== null && record.total_yield !== undefined && record.total_yield !== '') {
+    const storedTotal = Number(record.total_yield)
+    if (Number.isFinite(storedTotal)) return storedTotal
+  }
+
+  return [record.morning_yield, record.midday_yield, record.evening_yield]
+    .reduce((sum, amount) => sum + (Number(amount) || 0), 0)
+}
 
 // Form data
 const formData = ref({
   cow_id: '',
-  production_date: new Date().toISOString().split('T')[0],
+  production_date: localDateString(),
   morning_yield: '',
-  morning_time: '06:00',
+  morning_time: '',
   midday_yield: '',
-  midday_time: '12:00',
+  midday_time: '',
   evening_yield: '',
-  evening_time: '17:00',
+  evening_time: '',
   notes: ''
 })
+const timeAdjustmentSession = ref<MilkingSession | null>(null)
 
 // State
-const cows = ref([])
+const cows = ref<Cow[]>([])
 const milkableCows = computed(() => cows.value.filter(cow => isMilkable(cow.status)))
-const productionRecords = ref([])
+const productionRecords = ref<MilkProductionRecord[]>([])
+const existingRecordForEntry = computed(() => productionRecords.value.find(record =>
+  record.cow_id === formData.value.cow_id
+  && String(record.production_date).slice(0, 10) === formData.value.production_date
+))
 const loading = ref(false)
 const loadingHistory = ref(false)
+const historyError = ref('')
 const error = ref('')
 const success = ref('')
 const filterCow = ref('')
 const filterPeriod = ref('30')
-const alerts = ref([])
+const alerts = ref<{ cow_id: string; cow_name: string; message: string }[]>([])
 
 // Expert Modal State
 const showExportModal = ref(false)
 const exportConfig = ref({
   cowId: '',
   periodType: 'month', // today, week, month, year, custom, all
-  startDate: new Date().toISOString().split('T')[0],
-  endDate: new Date().toISOString().split('T')[0]
+  startDate: localDateString(),
+  endDate: localDateString()
 })
 
 // Edit modal state
@@ -704,24 +807,33 @@ const editData = ref({
   cow_tag_id: '',
   production_date: '',
   morning_yield: '',
-  morning_time: '06:00',
+  morning_time: '',
   midday_yield: '',
-  midday_time: '12:00',
+  midday_time: '',
   evening_yield: '',
-  evening_time: '17:00',
+  evening_time: '',
   notes: ''
 })
 
 // Stats
 const stats = ref({
-  todayTotal: 0,
   weekTotal: 0,
   monthTotal: 0,
   avgPerCow: 0
 })
 
 // Computed
-const todayDate = computed(() => new Date().toISOString().split('T')[0])
+const todayDate = computed(() => localDateString())
+const localClock = ref(new Date())
+const currentTimeLabel = computed(() => `Local time · ${new Intl.DateTimeFormat(undefined, {
+  hour: 'numeric', minute: '2-digit'
+}).format(localClock.value)}`)
+const activeSession = computed(() => {
+  const hour = localClock.value.getHours()
+  if (hour >= 4 && hour < 11) return 'morning'
+  if (hour >= 11 && hour < 16) return 'midday'
+  return 'evening'
+})
 
 const calculatedTotal = computed(() => {
   const morningValue = formData.value.morning_yield
@@ -774,9 +886,13 @@ const filteredProduction = computed(() => {
   return filtered
 })
 
+watch([() => formData.value.cow_id, () => formData.value.production_date], () => {
+  error.value = ''
+})
+
 // Daily totals for all cows (herd summary)
 const dailyTotals = computed(() => {
-  const today = new Date().toISOString().split('T')[0]
+  const today = localDateString()
   const todayRecords = productionRecords.value.filter(r => r.production_date === today)
   
   let morningTotal = 0
@@ -818,18 +934,52 @@ const dailyTotals = computed(() => {
 
 // Methods
 
+async function loadCows() {
+  cows.value = await fetchCows({ orderBy: 'name' })
+}
+
+function captureEntryTime(session: MilkingSession, event: Event) {
+  const yieldField = `${session}_yield` as const
+  const timeField = `${session}_time` as const
+  const amount = (event.target as HTMLInputElement).value
+  formData.value[yieldField] = amount
+
+  if (amount === '') {
+    formData.value[timeField] = ''
+    return
+  }
+  if (Number(amount) <= 0 || formData.value[timeField]) return
+
+  formData.value[timeField] = getCurrentLocalTime()
+}
+
+function toggleTimeAdjustment(session: MilkingSession) {
+  if (timeAdjustmentSession.value !== session) {
+    const timeField = `${session}_time` as const
+    if (!formData.value[timeField]) formData.value[timeField] = getCurrentLocalTime()
+  }
+  timeAdjustmentSession.value = timeAdjustmentSession.value === session ? null : session
+}
+
+function getCurrentLocalTime() {
+  const now = new Date()
+  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+}
+
 async function loadProductionRecords() {
   loadingHistory.value = true
+  historyError.value = ''
   try {
     const token = await getAuthToken()
-    if (!token) return
-    const response = await $fetch('/api/milk-production', {
+    if (!token) throw new Error('Your session has expired. Please sign in again.')
+    const response = await $fetch<{ success: boolean; data: MilkProductionRecord[] }>('/api/milk-production', {
       headers: { Authorization: `Bearer ${token}` }
     })
     productionRecords.value = response.data || []
   } catch (err) {
     console.error('Error loading production records:', err)
-    toast.error('Failed to load milk production records')
+    historyError.value = getErrorMessage(err)
+    toast.error(`Could not load production history: ${historyError.value}`)
   } finally {
     loadingHistory.value = false
   }
@@ -837,49 +987,64 @@ async function loadProductionRecords() {
 
 async function loadStats() {
   const now = new Date()
-  const today = now.toISOString().slice(0, 10)
   const weekStart = new Date(now)
   weekStart.setDate(now.getDate() - 7)
   const monthStart = new Date(now)
   monthStart.setDate(now.getDate() - 30)
   const totalFor = (fromDate) => productionRecords.value
     .filter(record => new Date(record.production_date) >= fromDate)
-    .reduce((sum, record) => sum + (Number(record.total_yield) || 0), 0)
-  stats.value.todayTotal = productionRecords.value
-    .filter(record => String(record.production_date).slice(0, 10) === today)
-    .reduce((sum, record) => sum + (Number(record.total_yield) || 0), 0).toFixed(2)
+    .reduce((sum, record) => sum + getRecordTotal(record), 0)
   stats.value.weekTotal = totalFor(weekStart).toFixed(2)
   stats.value.monthTotal = totalFor(monthStart).toFixed(2)
   stats.value.avgPerCow = productionRecords.value.length
-    ? (productionRecords.value.reduce((sum, record) => sum + (Number(record.total_yield) || 0), 0) / productionRecords.value.length).toFixed(2)
+    ? (productionRecords.value.reduce((sum, record) => sum + getRecordTotal(record), 0) / productionRecords.value.length).toFixed(2)
     : '0.00'
 }
 
 async function addProduction() {
+  const sessionYields = [formData.value.morning_yield, formData.value.midday_yield, formData.value.evening_yield]
+    .map(value => value === '' ? 0 : Number(value))
+  if (sessionYields.some(value => !Number.isFinite(value) || value < 0) || !sessionYields.some(value => value > 0)) {
+    error.value = 'Enter at least one milking amount greater than zero.'
+    return
+  }
+
   try {
     loading.value = true
     error.value = ''
+    success.value = ''
     const token = await getAuthToken()
     if (!token) throw new Error('Please sign in again')
-    const response = await $fetch('/api/milk-production/create', {
+    await $fetch('/api/milk-production/create', {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` },
       body: formData.value
     })
-    productionRecords.value.unshift(response.data)
+    formData.value = {
+      cow_id: '',
+      production_date: localDateString(),
+      morning_yield: '',
+      morning_time: '',
+      midday_yield: '',
+      midday_time: '',
+      evening_yield: '',
+      evening_time: '',
+      notes: ''
+    }
+    await loadProductionRecords()
     await loadStats()
     success.value = 'Milk production recorded successfully!'
     toast.success(success.value)
   } catch (err) {
     console.error('Error adding production:', err)
-    error.value = 'Failed to record milk production. Please try again.'
+    error.value = getErrorMessage(err)
     toast.error(error.value)
   } finally {
     loading.value = false
   }
 }
 
-async function deleteRecord(id) {
+async function deleteRecord(id: string) {
   if (!confirm('Are you sure you want to delete this production record?')) return
   try {
     const token = await getAuthToken()
@@ -893,7 +1058,7 @@ async function deleteRecord(id) {
     toast.success('Production record deleted successfully!')
   } catch (err) {
     console.error('Error deleting record:', err)
-    error.value = 'Failed to delete record. Please try again.'
+    error.value = getErrorMessage(err)
     toast.error(error.value)
   }
 }
@@ -962,7 +1127,7 @@ function generateExport() {
       record.midday_time || '',
       record.evening_yield || '0',
       record.evening_time || '',
-      record.total_yield,
+      getRecordTotal(record).toFixed(2),
       record.notes || ''
     ])
 
@@ -1013,14 +1178,29 @@ function editRecord(record) {
     cow_tag_id: record.cow_tag_id,
     production_date: record.production_date,
     morning_yield: record.morning_yield || '',
-    morning_time: record.morning_time || '06:00',
+    morning_time: record.morning_time || '',
     midday_yield: record.midday_yield || '',
-    midday_time: record.midday_time || '12:00',
+    midday_time: record.midday_time || '',
     evening_yield: record.evening_yield || '',
-    evening_time: record.evening_time || '17:00',
+    evening_time: record.evening_time || '',
     notes: record.notes || ''
   }
   showEditModal.value = true
+}
+
+function editExistingRecordForEntry() {
+  const record = existingRecordForEntry.value
+  if (!record) return
+
+  editRecord(record)
+  for (const session of ['morning', 'midday', 'evening'] as const) {
+    const yieldField = `${session}_yield` as const
+    const timeField = `${session}_time` as const
+    if (formData.value[yieldField] !== '') {
+      editData.value[yieldField] = formData.value[yieldField]
+      if (formData.value[timeField]) editData.value[timeField] = formData.value[timeField]
+    }
+  }
 }
 
 async function updateProduction() {
@@ -1028,7 +1208,7 @@ async function updateProduction() {
     loadingEdit.value = true
     const token = await getAuthToken()
     if (!token) throw new Error('Please sign in again')
-    const response = await $fetch(`/api/milk-production/${editData.value.id}`, {
+    await $fetch(`/api/milk-production/${editData.value.id}`, {
       method: 'PATCH',
       headers: { Authorization: `Bearer ${token}` },
       body: {
@@ -1041,14 +1221,13 @@ async function updateProduction() {
         notes: editData.value.notes || null
       }
     })
-    const index = productionRecords.value.findIndex(record => record.id === editData.value.id)
-    if (index >= 0) productionRecords.value[index] = response.data
+    await loadProductionRecords()
     await loadStats()
     closeEditModal()
     toast.success('Production record updated successfully!')
   } catch (err) {
     console.error('Error updating production:', err)
-    error.value = 'Failed to update production record. Please try again.'
+    error.value = getErrorMessage(err)
     toast.error(error.value)
   } finally {
     loadingEdit.value = false
@@ -1064,11 +1243,11 @@ function closeEditModal() {
     cow_tag_id: '',
     production_date: '',
     morning_yield: '',
-    morning_time: '06:00',
+    morning_time: '',
     midday_yield: '',
-    midday_time: '12:00',
+    midday_time: '',
     evening_yield: '',
-    evening_time: '17:00',
+    evening_time: '',
     notes: ''
   }
 }
@@ -1076,11 +1255,20 @@ function closeEditModal() {
 
 
 // Lifecycle
+let localClockInterval: ReturnType<typeof setInterval> | undefined
+
 onMounted(async () => {
+  localClockInterval = setInterval(() => {
+    localClock.value = new Date()
+  }, 60_000)
+
   // Load all cows and filter for milkable
-  const allCows = await fetchCows({ orderBy: 'name' })
-  cows.value = allCows || []
+  await loadCows()
   await loadProductionRecords()
   await loadStats()
+})
+
+onBeforeUnmount(() => {
+  if (localClockInterval) clearInterval(localClockInterval)
 })
 </script>

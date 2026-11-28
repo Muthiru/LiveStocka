@@ -1,6 +1,14 @@
 import type { Ref } from 'vue'
 import type { MilkProduction, MilkProductionFormData, MilkStats } from '~/types'
 
+type BulkMilkProductionInput = MilkProductionFormData & { id?: string }
+type BulkMilkProductionResult = {
+  success: number
+  failed: number
+  results: { cow_id: string; id?: string }[]
+  errors: { cow_id: string; error: string }[]
+}
+
 export const useMilkProduction = () => {
   const milkProduction: Ref<MilkProduction[]> = ref([])
   const loading: Ref<boolean> = ref(false)
@@ -80,9 +88,43 @@ export const useMilkProduction = () => {
     return null
   }
 
-  const bulkCreateProduction = async (_productionData: MilkProductionFormData[]): Promise<MilkProduction[]> => {
-    // TODO: Implement bulk create API route
-    return []
+  const fetchProduction = async (productionDate?: string): Promise<MilkProduction[]> => {
+    const records = await fetchMilkProduction()
+    return productionDate
+      ? records.filter(record => String(record.production_date).slice(0, 10) === productionDate)
+      : records
+  }
+
+  const bulkAddProduction = async (productionData: BulkMilkProductionInput[]): Promise<BulkMilkProductionResult> => {
+    const token = await getAuthToken()
+    if (!token) throw new Error('Authentication required')
+
+    const results: BulkMilkProductionResult['results'] = []
+    const errors: BulkMilkProductionResult['errors'] = []
+    const batchSize = 5
+
+    for (let index = 0; index < productionData.length; index += batchSize) {
+      const batch = productionData.slice(index, index + batchSize)
+      await Promise.all(batch.map(async (record) => {
+        const { id, ...body } = record
+        try {
+          const response = await $fetch<{ success: boolean; data: MilkProduction }>(
+            id ? `/api/milk-production/${id}` : '/api/milk-production/create',
+            {
+              method: id ? 'PATCH' : 'POST',
+              headers: { Authorization: `Bearer ${token}` },
+              body
+            }
+          )
+          if (!response.success) throw new Error('The record was not saved')
+          results.push({ cow_id: record.cow_id, id: response.data.id })
+        } catch (err) {
+          errors.push({ cow_id: record.cow_id, error: getErrorMessage(err) })
+        }
+      }))
+    }
+
+    return { success: results.length, failed: errors.length, results, errors }
   }
 
   return {
@@ -90,8 +132,10 @@ export const useMilkProduction = () => {
     loading,
     error,
     fetchMilkProduction,
+    fetchProduction,
     createMilkProduction,
     getProductionStats,
-    bulkCreateProduction
+    bulkCreateProduction: bulkAddProduction,
+    bulkAddProduction
   }
 }
