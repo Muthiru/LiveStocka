@@ -19,7 +19,7 @@ jobs:
     
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v5
       
       - name: Identify migration phase
         id: phase
@@ -56,7 +56,7 @@ jobs:
       
       - name: Comment with migration info
         if: github.event_name == 'pull_request' && github.event.action == 'opened' && github.event.pull_request.head.repo.fork == false && steps.phase.outputs.phase != 'unknown'
-        uses: actions/github-script@v6
+        uses: actions/github-script@v8
         with:
           script: |
             const phase = '${{ steps.phase.outputs.phase }}';
@@ -144,7 +144,7 @@ jobs:
     steps:
       - name: Post initial checklist
         if: github.event.pull_request.head.repo.fork == false
-        uses: actions/github-script@v6
+        uses: actions/github-script@v8
         with:
           script: |
             const checklist = [
