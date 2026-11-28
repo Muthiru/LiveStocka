@@ -21,7 +21,7 @@ jobs:
     
     strategy:
       matrix:
-        node-version: [18.x, 20.x]
+        node-version: [20.x]
     
     steps:
       - name: Checkout code
@@ -32,26 +32,17 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
           cache: 'npm'
+          cache-dependency-path: apps/web/package-lock.json
       
       - name: Install dependencies
         run: |
           cd apps/web
           npm ci
       
-      - name: Run type checking
-        run: |
-          cd apps/web
-          npm run type-check || echo "⚠️ Type check warnings (not blocking)"
-      
-      - name: Run linting
-        run: |
-          cd apps/web
-          npm run lint || echo "⚠️ Linting warnings (not blocking)"
-      
       - name: Run tests
         run: |
           cd apps/web
-          npm run test:coverage
+          npm run test:coverage -- --run
       
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v3
@@ -73,12 +64,14 @@ jobs:
             const branches = coverage.total.branches.pct;
             const functions = coverage.total.functions.pct;
             
-            const comment = `## ✅ Test Results
-            
-- **Coverage**: ${lines}% (lines), ${statements}% (statements), ${branches}% (branches), ${functions}% (functions)
-- **Status**: ✅ All tests passing
-
-View full coverage: [Codecov Report](https://codecov.io/gh/${{ github.repository }})`;
+            const comment = [
+              '## ✅ Test Results',
+              '',
+              `- **Coverage**: ${lines}% (lines), ${statements}% (statements), ${branches}% (branches), ${functions}% (functions)`,
+              '- **Status**: ✅ All tests passing',
+              '',
+              `View full coverage: [Codecov Report](https://codecov.io/gh/${context.repo.owner}/${context.repo.repo})`
+            ].join('\n');
             
             github.rest.issues.createComment({
               issue_number: context.issue.number,
@@ -100,6 +93,7 @@ View full coverage: [Codecov Report](https://codecov.io/gh/${{ github.repository
         with:
           node-version: '20.x'
           cache: 'npm'
+          cache-dependency-path: apps/web/package-lock.json
       
       - name: Install dependencies
         run: |
@@ -109,25 +103,7 @@ View full coverage: [Codecov Report](https://codecov.io/gh/${{ github.repository
       - name: Run ESLint
         run: |
           cd apps/web
-          npm run lint --format json > eslint-report.json || true
-        continue-on-error: true
-      
-      - name: Report linting issues
-        if: always()
-        uses: actions/github-script@v6
-        with:
-          script: |
-            const fs = require('fs');
-            try {
-              const report = JSON.parse(fs.readFileSync('./apps/web/eslint-report.json', 'utf8'));
-              const errors = report.filter(r => r.messages.length > 0);
-              
-              if (errors.length > 0) {
-                console.log(`Found ${errors.length} files with linting issues`);
-              }
-            } catch (e) {
-              console.log('Linting check completed');
-            }
+          npm run lint
 
   build:
     name: Build Check
@@ -143,6 +119,7 @@ View full coverage: [Codecov Report](https://codecov.io/gh/${{ github.repository
         with:
           node-version: '20.x'
           cache: 'npm'
+          cache-dependency-path: apps/web/package-lock.json
       
       - name: Install dependencies
         run: |
@@ -175,7 +152,7 @@ View full coverage: [Codecov Report](https://codecov.io/gh/${{ github.repository
       - name: Check for Supabase SDK
         run: |
           echo "Checking for remaining Supabase imports..."
-          if grep -r "@supabase/supabase-js" apps/web/src --include="*.ts" --include="*.vue" 2>/dev/null; then
+          if rg -n "@supabase/supabase-js" apps/web --glob '!node_modules/**' --glob '!.nuxt/**' --glob '!coverage/**' --glob '!package-lock.json' --glob '*.{ts,vue,js,mjs}'; then
             echo "❌ Found Supabase SDK references (migration incomplete)"
             exit 1
           else
@@ -185,7 +162,7 @@ View full coverage: [Codecov Report](https://codecov.io/gh/${{ github.repository
       - name: Check for Clerk implementation
         run: |
           echo "Checking for Clerk auth..."
-          if grep -r "@clerk/nuxt" apps/web/src --include="*.ts" --include="*.vue" 2>/dev/null; then
+          if rg -n "@clerk/nuxt" apps/web/nuxt.config.ts apps/web/components apps/web/composables apps/web/pages --glob '*.{ts,vue,js,mjs}'; then
             echo "✅ Clerk auth found"
           else
             echo "⚠️ Clerk auth not yet implemented in all files"
@@ -194,7 +171,7 @@ View full coverage: [Codecov Report](https://codecov.io/gh/${{ github.repository
       - name: Check for direct database access
         run: |
           echo "Checking for direct database access from frontend..."
-          if grep -r "postgres\|sql\`" apps/web/src --include="*.ts" --include="*.vue" 2>/dev/null; then
+          if rg -n 'postgres|sql`' apps/web/components apps/web/composables apps/web/pages apps/web/middleware --glob '*.{ts,vue,js,mjs}'; then
             echo "❌ Found direct database access in frontend code"
             exit 1
           else
@@ -204,7 +181,7 @@ View full coverage: [Codecov Report](https://codecov.io/gh/${{ github.repository
   summary:
     name: Test Summary
     runs-on: ubuntu-latest
-    needs: [test, lint, build]
+    needs: [test, lint, build, migration-check]
     if: always()
     
     steps:
@@ -212,7 +189,8 @@ View full coverage: [Codecov Report](https://codecov.io/gh/${{ github.repository
         run: |
           if [ "${{ needs.test.result }}" = "success" ] && \
              [ "${{ needs.lint.result }}" = "success" ] && \
-             [ "${{ needs.build.result }}" = "success" ]; then
+             [ "${{ needs.build.result }}" = "success" ] && \
+             { [ "${{ github.event_name }}" != "pull_request" ] || [ "${{ needs.migration-check.result }}" = "success" ]; }; then
             echo "✅ All checks passed!"
             exit 0
           else
