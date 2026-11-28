@@ -6,32 +6,37 @@ on:
   pull_request_review_comment:
     types: [created]
 
+permissions:
+  contents: read
+
 jobs:
   track-migration:
     name: Track Migration Progress
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
     
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v5
       
       - name: Identify migration phase
         id: phase
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
-          # Extract migration phase from PR labels or title
-          PR_TITLE="${{ github.event.pull_request.title }}"
-          PR_BODY="${{ github.event.pull_request.body }}"
-          
-          if echo "$PR_TITLE" | grep -qi "phase.*1\|auth\|clerk"; then
+          # Extract migration phase from the pull request title.
+          if printf '%s' "$PR_TITLE" | grep -qi "phase.*1\|auth\|clerk"; then
             echo "phase=1" >> $GITHUB_OUTPUT
             echo "phase_name=Auth System" >> $GITHUB_OUTPUT
-          elif echo "$PR_TITLE" | grep -qi "phase.*2\|function\|vercel"; then
+          elif printf '%s' "$PR_TITLE" | grep -qi "phase.*2\|function\|vercel"; then
             echo "phase=2" >> $GITHUB_OUTPUT
             echo "phase_name=Database Functions" >> $GITHUB_OUTPUT
-          elif echo "$PR_TITLE" | grep -qi "phase.*3\|composable"; then
+          elif printf '%s' "$PR_TITLE" | grep -qi "phase.*3\|composable"; then
             echo "phase=3" >> $GITHUB_OUTPUT
             echo "phase_name=Composables Update" >> $GITHUB_OUTPUT
-          elif echo "$PR_TITLE" | grep -qi "phase.*4\|integration\|deployment"; then
+          elif printf '%s' "$PR_TITLE" | grep -qi "phase.*4\|integration\|deployment"; then
             echo "phase=4" >> $GITHUB_OUTPUT
             echo "phase_name=Integration & Deployment" >> $GITHUB_OUTPUT
           else
@@ -50,8 +55,8 @@ jobs:
           echo "Phase 4 (Integration): Planned"
       
       - name: Comment with migration info
-        if: steps.phase.outputs.phase != 'unknown'
-        uses: actions/github-script@v6
+        if: github.event_name == 'pull_request' && github.event.action == 'opened' && github.event.pull_request.head.repo.fork == false && steps.phase.outputs.phase != 'unknown'
+        uses: actions/github-script@v8
         with:
           script: |
             const phase = '${{ steps.phase.outputs.phase }}';
@@ -64,25 +69,27 @@ jobs:
               '4': '📋 Phase 4: Integration & Deployment (Planned)'
             };
             
-            const comment = `## 🚀 Migration Tracking
-
-This PR is part of **${phaseName}** (Phase ${phase})
-
-### Migration Progress
-${Object.values(progressMap).join('\n')}
-
-### Phase ${phase}: ${phaseName}
-- [ ] Code changes implemented
-- [ ] Code review approved ✅
-- [ ] Tests passing (>85% coverage)
-- [ ] No Supabase SDK references
-- [ ] Clerk auth implemented (if applicable)
-- [ ] Documentation updated
-- [ ] Ready to merge
-
-See [MIGRATION_COMPLETE_PLAN.md](../../MIGRATION_COMPLETE_PLAN.md) for details.`;
+            const comment = [
+              '## 🚀 Migration Tracking',
+              '',
+              `This PR is part of **${phaseName}** (Phase ${phase})`,
+              '',
+              '### Migration Progress',
+              ...Object.values(progressMap),
+              '',
+              `### Phase ${phase}: ${phaseName}`,
+              '- [ ] Code changes implemented',
+              '- [ ] Code review approved',
+              '- [ ] Tests passing; review the coverage report',
+              '- [ ] No Supabase SDK references',
+              '- [ ] Clerk auth implemented (if applicable)',
+              '- [ ] Documentation updated',
+              '- [ ] Ready to merge',
+              '',
+              'See MIGRATION.md in the repository for details.'
+            ].join('\n');
             
-            github.rest.issues.createComment({
+            await github.rest.issues.createComment({
               issue_number: context.issue.number,
               owner: context.repo.owner,
               repo: context.repo.repo,
@@ -104,8 +111,11 @@ See [MIGRATION_COMPLETE_PLAN.md](../../MIGRATION_COMPLETE_PLAN.md) for details.`
           if [[ "${{ steps.phase.outputs.phase }}" == "1" ]]; then
             echo "Verifying Phase 1 (Auth) requirements..."
             # Check for Clerk implementation
-            if grep -r "@clerk/nuxt" apps/web/src --include="*.ts" --include="*.vue" 2>/dev/null; then
+            if rg -q "@clerk/nuxt" apps/web/nuxt.config.ts apps/web/components apps/web/composables apps/web/pages --glob '*.{ts,vue,js,mjs}'; then
               echo "✅ Clerk auth implemented"
+            else
+              echo "❌ Clerk auth was not found in the application"
+              exit 1
             fi
           fi
           
@@ -113,8 +123,11 @@ See [MIGRATION_COMPLETE_PLAN.md](../../MIGRATION_COMPLETE_PLAN.md) for details.`
           if [[ "${{ steps.phase.outputs.phase }}" == "2" ]]; then
             echo "Verifying Phase 2 (Functions) requirements..."
             # Check for Vercel function pattern
-            if grep -r "defineEventHandler" apps/web/server/api --include="*.ts" 2>/dev/null; then
+            if rg -q "defineEventHandler" apps/web/server/api --glob '*.ts'; then
               echo "✅ Vercel functions implemented"
+            else
+              echo "❌ No API event handlers were found"
+              exit 1
             fi
           fi
           
@@ -124,51 +137,57 @@ See [MIGRATION_COMPLETE_PLAN.md](../../MIGRATION_COMPLETE_PLAN.md) for details.`
     name: Report Migration Status
     runs-on: ubuntu-latest
     if: github.event_name == 'pull_request' && github.event.action == 'opened'
+    permissions:
+      contents: read
+      pull-requests: write
     
     steps:
       - name: Post initial checklist
-        uses: actions/github-script@v6
+        if: github.event.pull_request.head.repo.fork == false
+        uses: actions/github-script@v8
         with:
           script: |
-            const checklist = `## ✅ Pre-Merge Checklist
-
-Before this PR can be merged, verify:
-
-### Code Quality
-- [ ] All tests passing (GitHub Actions)
-- [ ] Coverage > 85%
-- [ ] ESLint passing
-- [ ] TypeScript compilation successful
-- [ ] No console.logs left behind
-
-### Migration Compliance
-- [ ] No Supabase SDK references (unless migration incomplete)
-- [ ] Clerk auth implemented (if Phase 1)
-- [ ] Vercel functions pattern used (if Phase 2)
-- [ ] farm_id enforcement present (if database changes)
-- [ ] No direct database access from frontend
-
-### Code Review
-- [ ] Code reviewed by @code-reviewer
-- [ ] No duplication detected
-- [ ] Standards compliance verified
-- [ ] Security issues addressed
-
-### Documentation
-- [ ] Code comments for complex logic
-- [ ] README updated (if applicable)
-- [ ] Migration guide updated (if applicable)
-
----
-**How to use this checklist:**
-1. Run local tests: \`npm run test:coverage\`
-2. Verify linting: \`npm run lint\`
-3. Check types: \`npm run type-check\`
-4. Request code review from Code Reviewer agent
-5. Address any issues
-6. Merge when all checks pass`;
+            const checklist = [
+              '## ✅ Pre-Merge Checklist',
+              '',
+              'Before this PR can be merged, verify:',
+              '',
+              '### Code Quality',
+              '- [ ] All tests passing (GitHub Actions)',
+              '- [ ] Coverage report reviewed',
+              '- [ ] ESLint passing',
+              '- [ ] TypeScript diagnostics reviewed',
+              '- [ ] No console.logs left behind',
+              '',
+              '### Migration Compliance',
+              '- [ ] No Supabase SDK references (unless migration incomplete)',
+              '- [ ] Clerk auth implemented (if Phase 1)',
+              '- [ ] Vercel functions pattern used (if Phase 2)',
+              '- [ ] farm_id enforcement present (if database changes)',
+              '- [ ] No direct database access from frontend',
+              '',
+              '### Code Review',
+              '- [ ] Code reviewed by @code-reviewer',
+              '- [ ] No duplication detected',
+              '- [ ] Standards compliance verified',
+              '- [ ] Security issues addressed',
+              '',
+              '### Documentation',
+              '- [ ] Code comments for complex logic',
+              '- [ ] README updated (if applicable)',
+              '- [ ] Migration guide updated (if applicable)',
+              '',
+              '---',
+              '**How to use this checklist:**',
+              '1. Run local tests: `npm run test:coverage -- --run`',
+              '2. Verify linting: `npm run lint`',
+              '3. Run type checks: `npx nuxi typecheck`',
+              '4. Request code review from Code Reviewer agent',
+              '5. Address any issues',
+              '6. Merge when all checks pass'
+            ].join('\n');
             
-            github.rest.issues.createComment({
+            await github.rest.issues.createComment({
               issue_number: context.issue.number,
               owner: context.repo.owner,
               repo: context.repo.repo,
