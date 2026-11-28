@@ -5,13 +5,13 @@ on:
     branches: [main, develop]
     paths:
       - 'apps/web/**'
-      - '.github/workflows/test.yml'
+      - '.github/workflows/**'
       - 'package.json'
   pull_request:
     branches: [main, develop]
     paths:
       - 'apps/web/**'
-      - '.github/workflows/test.yml'
+      - '.github/workflows/**'
       - 'package.json'
 
 jobs:
