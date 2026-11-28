@@ -58,7 +58,7 @@
         </div>
       </section>
 
-      <section class="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Herd summary">
+      <section class="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Herd summary">
         <article v-for="stat in dashboardStats" :key="stat.label" class="group overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
           <div class="flex items-center gap-4 p-5">
             <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl" :class="stat.iconBackground">
@@ -216,10 +216,10 @@
             <p class="mt-1 text-sm text-slate-500">Upcoming care reminders will appear here.</p>
           </div>
           <ul v-else class="divide-y divide-gray-200">
-            <li v-for="event in upcomingEvents" :key="event.id">
-              <NuxtLink 
-                :to="getAlertNavigationUrl(event)" 
-                class="py-2 px-2 sm:px-3 flex items-center gap-2 hover:bg-gray-50 transition-colors duration-150 cursor-pointer group rounded text-sm"
+            <li v-for="event in upcomingEvents" :key="event.id" class="flex items-center gap-2 rounded-lg px-2 py-2 transition-colors hover:bg-stone-50 sm:px-3">
+              <NuxtLink
+                :to="getAlertNavigationUrl(event)"
+                class="group flex min-w-0 flex-1 items-center gap-2 text-sm"
               >
                 <div class="flex-shrink-0">
                   <div :class="getEventIconClass(event.type)" class="h-7 w-7 rounded-full flex items-center justify-center flex-shrink-0">
@@ -232,19 +232,17 @@
                   <p class="text-xs sm:text-sm font-medium text-gray-900 group-hover:text-green-600 transition-colors truncate">{{ event.title }}</p>
                   <p class="text-xs text-gray-500 truncate">{{ event.description }}</p>
                 </div>
-                <div class="flex items-center gap-1 sm:gap-2 flex-shrink-0">
-                  <span class="text-xs text-gray-500 whitespace-nowrap hidden sm:inline">{{ formatDate(event.date) }}</span>
-                  <button
-                    class="inline-flex items-center px-2 py-1 border border-transparent text-xs font-medium rounded text-green-700 bg-green-100 hover:bg-green-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 flex-shrink-0"
-                    title="Mark as completed"
-                    @click.prevent="markEventComplete(event)"
-                  >
-                    <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                    </svg>
-                  </button>
-                </div>
               </NuxtLink>
+              <span class="hidden shrink-0 whitespace-nowrap text-xs text-slate-500 sm:inline">{{ formatDate(event.date) }}</span>
+              <button
+                type="button"
+                class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#626b4e] transition hover:bg-[#e7eadc] focus:outline-none focus:ring-2 focus:ring-[#626b4e] focus:ring-offset-2"
+                :aria-label="`Mark ${event.title} complete`"
+                title="Mark as completed"
+                @click="markEventComplete(event)"
+              >
+                <Icon name="lucide:check" class="h-4 w-4" />
+              </button>
             </li>
           </ul>
         </div>
@@ -265,7 +263,6 @@ const toast = useAppToast()
 const cowsCount = ref(0)
 const activeCowsCount = ref(0)
 const healthAlertsCount = ref(0)
-const totalMilkProduction = ref(0)
 const upcomingEvents = ref([])
 const loading = ref(true)
 const loadingProduction = ref(true)
@@ -312,16 +309,6 @@ const dashboardStats = computed(() => [
     iconColor: 'text-rose-700',
     detail: healthAlertsCount.value ? 'Review alerts' : 'All clear',
     to: '/health-records'
-  },
-  {
-    label: 'Milk today',
-    value: loadingProduction.value ? '—' : totalMilkProduction.value,
-    unit: loadingProduction.value ? '' : 'L',
-    icon: 'lucide:milk',
-    iconBackground: 'bg-violet-50',
-    iconColor: 'text-violet-700',
-    detail: 'View production',
-    to: '/milk-production'
   }
 ])
 
@@ -361,7 +348,7 @@ async function markEventComplete(event) {
   
   // Clear the due date to remove from alerts
   const updateData = {
-    next_due_date: null
+    next_checkup_date: null
   }
   
   const success = await updateHealthRecord(recordId, updateData)
@@ -513,9 +500,6 @@ const loadDashboardData = async () => {
      upcomingEvents.value = events
      healthAlertsCount.value = upcomingEvents.value.filter(e => e.type === 'overdue' || e.type === 'due_today').length
      
-     // Set total for stat card
-     totalMilkProduction.value = todayProduction.value.totalYield
-     
   } catch (e) {
      console.error('Error loading dashboard:', e)
   } finally {
@@ -532,6 +516,8 @@ const handleSave = async () => {
   showAddModal.value = false
   selectedRecord.value = null
   preselectedCowId.value = null
-  try { await fetchTodayProductionData() } catch (e) { console.error('Failed to refresh production after save:', e); }
+  try {
+    await fetchTodayProductionData()
+  } catch (e) { console.error('Failed to refresh production after save:', e); }
 }
 </script>

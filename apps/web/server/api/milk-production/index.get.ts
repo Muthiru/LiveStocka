@@ -22,7 +22,11 @@ export default defineEventHandler(async (event) => {
     let milkRecords
     if (cowId) {
       milkRecords = await sql`
-        SELECT mp.*, c.name as cow_name, c.tag_id as cow_tag_id
+        SELECT mp.id, mp.cow_id, mp.farm_id, mp.production_date::text AS production_date,
+               mp.morning_time, mp.midday_time, mp.evening_time,
+               mp.morning_yield, mp.midday_yield, mp.evening_yield, mp.total_yield,
+               mp.notes, mp.created_at, mp.updated_at, mp.deleted_at,
+               c.name as cow_name, c.tag_id as cow_tag_id
         FROM milk_production mp
         JOIN cows c ON mp.cow_id = c.id
         WHERE mp.cow_id = ${cowId} AND mp.farm_id = ${resolvedFarmId}
@@ -30,7 +34,11 @@ export default defineEventHandler(async (event) => {
       `
     } else {
       milkRecords = await sql`
-        SELECT mp.*, c.name as cow_name, c.tag_id as cow_tag_id
+        SELECT mp.id, mp.cow_id, mp.farm_id, mp.production_date::text AS production_date,
+               mp.morning_time, mp.midday_time, mp.evening_time,
+               mp.morning_yield, mp.midday_yield, mp.evening_yield, mp.total_yield,
+               mp.notes, mp.created_at, mp.updated_at, mp.deleted_at,
+               c.name as cow_name, c.tag_id as cow_tag_id
         FROM milk_production mp
         JOIN cows c ON mp.cow_id = c.id
         WHERE mp.farm_id = ${resolvedFarmId}

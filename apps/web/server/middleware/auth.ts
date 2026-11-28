@@ -6,6 +6,7 @@
 import { verifyToken } from '@clerk/backend'
 import { createPublicKey } from 'node:crypto'
 import { createRlsSql } from '~/server/utils/rlsSql'
+import { getClerkVerificationKey } from '~/server/utils/clerkJwks'
 
 // Define auth context type
 declare module 'h3' {
@@ -50,13 +51,14 @@ export default defineEventHandler(async (event) => {
     // Verify Clerk JWT token using Clerk Backend SDK
     const secretKey = process.env.CLERK_SECRET_KEY
     const jwtKey = process.env.CLERK_JWT_KEY
-    if (!secretKey && !jwtKey) {
+    const publishableKey = process.env.NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY || process.env.CLERK_PUBLISHABLE_KEY
+    if (!secretKey && !jwtKey && !publishableKey) {
       throw createError({
         statusCode: 500,
-        statusMessage: 'Set CLERK_SECRET_KEY or CLERK_JWT_KEY to verify Clerk sessions.'
+        statusMessage: 'Set the Clerk publishable key and CLERK_SECRET_KEY, or configure CLERK_JWT_KEY.'
       })
     }
-    if (jwtKey) {
+    if (jwtKey && !publishableKey) {
       try {
         createPublicKey(jwtKey)
       } catch {
@@ -67,23 +69,29 @@ export default defineEventHandler(async (event) => {
       }
     }
 
-    // Prefer the instance PEM public key when configured. This avoids a JWKS
-    // lookup and ensures verification uses the exact Clerk instance key.
+    // Prefer the Frontend API JWKS encoded by the publishable key. This keeps
+    // server verification tied to the same Clerk instance as the browser, even
+    // if a stale optional CLERK_JWT_KEY is still configured.
     let payload
     try {
-      payload = await verifyToken(token, jwtKey ? { jwtKey } : { secretKey })
+      if (publishableKey) {
+        const [encodedHeader] = token.split('.')
+        const header = JSON.parse(Buffer.from(encodedHeader || '', 'base64url').toString('utf8')) as { kid?: unknown; alg?: unknown }
+        if (header.alg !== 'RS256' || typeof header.kid !== 'string') {
+          throw new Error('Clerk session token has an unsupported signing header.')
+        }
+        const { issuer, pem } = await getClerkVerificationKey(publishableKey, header.kid)
+        payload = await verifyToken(token, { jwtKey: pem, issuer })
+      } else if (jwtKey) {
+        payload = await verifyToken(token, { jwtKey })
+      } else {
+        payload = await verifyToken(token, { secretKey })
+      }
     } catch (error) {
       console.error('Clerk session verification failed:', error)
-      const message = error instanceof Error ? error.message : ''
-      if (message.includes('Unable to find a signing key in JWKS')) {
-        throw createError({
-          statusCode: 401,
-          statusMessage: 'This session was issued by a different Clerk instance. Match the session issuer, publishable key, and server verification key, then sign out and sign in again.'
-        })
-      }
       throw createError({
         statusCode: 401,
-        statusMessage: 'Clerk could not verify this session. Confirm CLERK_JWT_KEY is the PEM public key for the instance that issued the session, then sign in again.'
+        statusMessage: 'Clerk could not verify this session. Confirm the browser publishable key and server verification key belong to the same Clerk instance, then sign out and sign in again.'
       })
     }
     if (typeof payload.sub !== 'string' || !payload.sub) {

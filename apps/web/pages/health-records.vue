@@ -20,7 +20,23 @@
       @confirm="confirmDelete"
     />
 
-    <div class="mx-auto max-w-7xl px-4 pt-4 space-y-6">
+    <div class="mx-auto max-w-7xl space-y-6 px-4 pb-8 pt-4">
+      <section class="overflow-hidden rounded-3xl border border-stone-200 bg-gradient-to-br from-[#f4f2e9] via-white to-[#edf1e8] p-5 shadow-sm sm:p-7">
+        <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <div class="max-w-2xl">
+            <p class="mb-2 text-xs font-bold uppercase tracking-[0.22em] text-[#6b705c]">Herd wellbeing</p>
+            <h2 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Every treatment, in one clear timeline.</h2>
+            <p class="mt-2 text-sm leading-6 text-slate-600 sm:text-base">Keep vaccinations, checkups, and care notes together so the next step is easy to see.</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="rounded-2xl border border-white/80 bg-white/80 px-4 py-3 shadow-sm">
+              <p class="text-xs font-medium text-slate-500">Records shown</p>
+              <p class="mt-1 text-2xl font-bold text-slate-900">{{ filteredRecords.length }}</p>
+            </div>
+            <UButton color="primary" icon="i-lucide-plus" size="lg" :disabled="cows.length === 0" @click="openAddModal()">Add health record</UButton>
+          </div>
+        </div>
+      </section>
       <!-- Alerts Section -->
       <div v-if="overdueVaccinations.length > 0" class="mb-6">
         <div class="rounded-lg border border-red-200 bg-red-50 p-3 sm:p-4 shadow-sm">
@@ -42,7 +58,7 @@
       </div>
 
       <!-- Search and Filter -->
-      <div class="mb-6 rounded-lg border border-slate-200 bg-white p-3 sm:p-4 shadow-sm">
+      <div class="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
         <div class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-4 items-end">
           <div class="col-span-2 md:col-span-2">
             <label for="hr-search" class="sr-only">Search</label>
@@ -102,7 +118,7 @@
           </div>
 
           <div class="col-span-2 flex items-center justify-start md:col-span-1 md:justify-end">
-            <UButton color="primary" icon="i-lucide-plus" @click="openAddModal()">
+            <UButton color="primary" icon="i-lucide-plus" :disabled="cows.length === 0" @click="openAddModal()">
               Add record
             </UButton>
           </div>
@@ -111,26 +127,32 @@
 
       <LoadingState v-if="loading" text="Loading health records..." />
 
+      <div v-else-if="recordsError" class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-center">
+        <Icon name="lucide:cloud-alert" class="mx-auto h-8 w-8 text-rose-600" />
+        <p class="mt-2 font-semibold text-rose-900">Health records couldn’t be loaded</p>
+        <p class="mt-1 text-sm text-rose-700">{{ recordsError }}</p>
+        <UButton class="mt-4" color="primary" icon="i-lucide-refresh-cw" @click="fetchHealthRecords()">Try again</UButton>
+      </div>
+
       <EmptyState
         v-else-if="filteredRecords.length === 0"
-        title="No records found"
-        description="Try adjusting your search or filter criteria."
+        :title="healthRecords.length ? 'No matching records' : 'Your herd health timeline starts here'"
+        :description="healthRecords.length ? 'Try changing the search or filters to see more records.' : 'Add a vaccination, treatment, or checkup to keep care details close at hand.'"
         icon="lucide:heart-pulse"
       >
         <template #actions>
-          <UButton color="primary" icon="i-lucide-plus" @click="openAddModal()">
-            Add record
-          </UButton>
+          <UButton v-if="cows.length" color="primary" icon="i-lucide-plus" @click="openAddModal()">Add record</UButton>
+          <UButton v-else to="/add-cow" color="primary" icon="i-lucide-plus">Add your first cow</UButton>
         </template>
       </EmptyState>
 
       <!-- Mobile list (cards) -->
-      <div v-else class="space-y-4 md:hidden">
+      <div v-else class="space-y-3 md:hidden">
         <button
           v-for="record in paginatedRecords"
           :key="record.id"
           type="button"
-          class="w-full rounded-lg border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-slate-300 hover:shadow-soft focus:outline-none focus:ring-4 focus:ring-emerald-500/15"
+          class="w-full rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-[#a3a78e] hover:shadow-md focus:outline-none focus:ring-4 focus:ring-[#6b705c]/15"
           @click="editRecord(record)"
         >
           <div class="flex items-start justify-between gap-3">
@@ -157,21 +179,20 @@
             </span>
           </div>
           <div class="mt-4 flex items-center justify-end gap-2">
-            <button
-              class="inline-flex items-center gap-1 rounded-lg bg-green-600 px-3 py-1.5 text-sm text-white transition-colors hover:bg-green-700"
-              @click.stop="editRecord(record)"
+            <span
+              class="inline-flex items-center gap-1 rounded-xl bg-[#6b705c] px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-[#555a48]"
             >
               <Icon name="lucide:pencil" class="h-4 w-4" />
-              Edit
-            </button>
+              Open record
+            </span>
           </div>
         </button>
       </div>
 
-      <div v-if="filteredRecords.length > 0" class="hidden overflow-hidden rounded-lg bg-white shadow-sm md:block">
+      <div v-if="filteredRecords.length > 0" class="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:block">
         <div class="overflow-x-auto">
           <table class="min-w-full divide-y divide-gray-200">
-            <thead class="bg-gray-50">
+            <thead class="bg-stone-50">
               <tr>
                 <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Type</th>
                 <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Cow</th>
@@ -182,9 +203,9 @@
               </tr>
             </thead>
             <tbody class="divide-y divide-gray-200 bg-white">
-              <tr v-for="record in paginatedRecords" :key="record.id" class="hover:bg-gray-50">
+              <tr v-for="record in paginatedRecords" :key="record.id" class="transition-colors hover:bg-stone-50/80">
                 <td class="px-6 py-4 whitespace-nowrap">
-                  <span :class="getTypeColor(record.record_type)" class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium">
+                  <span :class="getTypeColor(record.record_type)" class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold">
                     {{ formatRecordType(record.record_type) }}
                   </span>
                 </td>
@@ -209,7 +230,7 @@
                   </div>
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-right">
-                  <div class="flex justify-end gap-2">
+                  <div class="flex justify-end gap-1">
                     <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-pencil" @click="editRecord(record)" />
                     <UButton size="xs" color="error" icon="lucide:trash-2" @click="promptDelete(record)" />
                   </div>
@@ -219,7 +240,7 @@
           </table>
         </div>
 
-        <div class="flex items-center justify-between border-t border-gray-200 bg-gray-50 px-3 py-3 sm:px-4 sm:py-4">
+          <div class="flex items-center justify-between border-t border-slate-200 bg-stone-50 px-3 py-3 sm:px-4 sm:py-4">
           <div class="text-sm text-gray-700">
             Showing <span class="font-medium">{{ startIndex + 1 }}</span> to
             <span class="font-medium">{{ Math.min(endIndex, filteredRecords.length) }}</span> of
@@ -237,9 +258,9 @@
               <button
                 v-for="page in visiblePages"
                 :key="page"
-                :class="[
-                  'rounded-lg px-3 py-1.5 text-sm',
-                  page === currentPage ? 'bg-green-600 text-white' : 'border border-gray-300 hover:bg-gray-100'
+              :class="[
+                  'rounded-lg px-3 py-1.5 text-sm transition-colors',
+                  page === currentPage ? 'bg-[#6b705c] text-white' : 'border border-gray-300 hover:bg-white'
                 ]"
                 @click="currentPage = page"
               >
@@ -271,7 +292,7 @@ definePageMeta({
 const route = useRoute()
 const router = useRouter()
 
-const { healthRecords, loading: recordsLoading, fetchHealthRecords, deleteHealthRecord, getOverdueVaccinations } = useHealthRecords()
+const { healthRecords, loading: recordsLoading, error: recordsError, fetchHealthRecords, deleteHealthRecord, getOverdueVaccinations } = useHealthRecords()
 const { cows, loading: cowsLoading, fetchCows } = useCows()
 
 const loading = computed(() => cowsLoading.value || recordsLoading.value)
@@ -405,12 +426,14 @@ const confirmDelete = async () => {
 
   deleting.value = true
   try {
-    await deleteHealthRecord(deleteTarget.value.id)
-    await fetchHealthRecords()
+    const deleted = await deleteHealthRecord(deleteTarget.value.id)
+    if (deleted) {
+      await fetchHealthRecords()
+      deleteTarget.value = null
+      showDeleteModal.value = false
+    }
   } finally {
     deleting.value = false
-    deleteTarget.value = null
-    showDeleteModal.value = false
   }
 }
 
@@ -443,11 +466,4 @@ onMounted(async () => {
   }
 })
 </script>
-<style scoped>
-/* Hide any horizontal separator in ConfirmModal */
-.confirm-modal-content > .border-t,
-.confirm-modal-content > .border-b {
-  display: none !important;
-}
-</style>
 
