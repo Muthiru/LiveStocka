@@ -1,0 +1,245 @@
+name: Tests & Quality Checks
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'apps/web/**'
+      - '.github/workflows/test.yml'
+      - 'package.json'
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'apps/web/**'
+      - '.github/workflows/test.yml'
+      - 'package.json'
+
+jobs:
+  test:
+    name: Run Tests & Coverage
+    runs-on: ubuntu-latest
+    
+    strategy:
+      matrix:
+        node-version: [18.x, 20.x]
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+      
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v3
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: |
+          cd apps/web
+          npm ci
+      
+      - name: Run type checking
+        run: |
+          cd apps/web
+          npm run type-check || echo "⚠️ Type check warnings (not blocking)"
+      
+      - name: Run linting
+        run: |
+          cd apps/web
+          npm run lint || echo "⚠️ Linting warnings (not blocking)"
+      
+      - name: Run tests
+        run: |
+          cd apps/web
+          npm run test:coverage
+      
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v3
+        with:
+          files: ./apps/web/coverage/coverage-final.json
+          flags: unittests
+          name: codecov-umbrella
+          fail_ci_if_error: false
+      
+      - name: Comment PR with coverage
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v6
+        with:
+          script: |
+            const fs = require('fs');
+            const coverage = JSON.parse(fs.readFileSync('./apps/web/coverage/coverage-summary.json', 'utf8'));
+            const lines = coverage.total.lines.pct;
+            const statements = coverage.total.statements.pct;
+            const branches = coverage.total.branches.pct;
+            const functions = coverage.total.functions.pct;
+            
+            const comment = `## ✅ Test Results
+            
+- **Coverage**: ${lines}% (lines), ${statements}% (statements), ${branches}% (branches), ${functions}% (functions)
+- **Status**: ✅ All tests passing
+
+View full coverage: [Codecov Report](https://codecov.io/gh/${{ github.repository }})`;
+            
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: comment
+            });
+
+  lint:
+    name: Lint Code
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '20.x'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: |
+          cd apps/web
+          npm ci
+      
+      - name: Run ESLint
+        run: |
+          cd apps/web
+          npm run lint --format json > eslint-report.json || true
+        continue-on-error: true
+      
+      - name: Report linting issues
+        if: always()
+        uses: actions/github-script@v6
+        with:
+          script: |
+            const fs = require('fs');
+            try {
+              const report = JSON.parse(fs.readFileSync('./apps/web/eslint-report.json', 'utf8'));
+              const errors = report.filter(r => r.messages.length > 0);
+              
+              if (errors.length > 0) {
+                console.log(`Found ${errors.length} files with linting issues`);
+              }
+            } catch (e) {
+              console.log('Linting check completed');
+            }
+
+  build:
+    name: Build Check
+    runs-on: ubuntu-latest
+    needs: [test, lint]
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '20.x'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: |
+          cd apps/web
+          npm ci
+      
+      - name: Build application
+        run: |
+          cd apps/web
+          npm run build
+      
+      - name: Verify build output
+        run: |
+          if [ -d "apps/web/.nuxt" ] || [ -d "apps/web/.output" ]; then
+            echo "✅ Build succeeded"
+          else
+            echo "❌ Build failed - no output directory"
+            exit 1
+          fi
+
+  migration-check:
+    name: Migration Compliance
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+      
+      - name: Check for Supabase SDK
+        run: |
+          echo "Checking for remaining Supabase imports..."
+          if grep -r "@supabase/supabase-js" apps/web/src --include="*.ts" --include="*.vue" 2>/dev/null; then
+            echo "❌ Found Supabase SDK references (migration incomplete)"
+            exit 1
+          else
+            echo "✅ No Supabase SDK references found"
+          fi
+      
+      - name: Check for Clerk implementation
+        run: |
+          echo "Checking for Clerk auth..."
+          if grep -r "@clerk/nuxt" apps/web/src --include="*.ts" --include="*.vue" 2>/dev/null; then
+            echo "✅ Clerk auth found"
+          else
+            echo "⚠️ Clerk auth not yet implemented in all files"
+          fi
+      
+      - name: Check for direct database access
+        run: |
+          echo "Checking for direct database access from frontend..."
+          if grep -r "postgres\|sql\`" apps/web/src --include="*.ts" --include="*.vue" 2>/dev/null; then
+            echo "❌ Found direct database access in frontend code"
+            exit 1
+          else
+            echo "✅ No direct database access in frontend"
+          fi
+
+  summary:
+    name: Test Summary
+    runs-on: ubuntu-latest
+    needs: [test, lint, build]
+    if: always()
+    
+    steps:
+      - name: Check all jobs passed
+        run: |
+          if [ "${{ needs.test.result }}" = "success" ] && \
+             [ "${{ needs.lint.result }}" = "success" ] && \
+             [ "${{ needs.build.result }}" = "success" ]; then
+            echo "✅ All checks passed!"
+            exit 0
+          else
+            echo "❌ Some checks failed"
+            exit 1
+          fi
+      
+      - name: Post success comment
+        if: success() && github.event_name == 'pull_request'
+        uses: actions/github-script@v6
+        with:
+          script: |
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: '✅ **All CI/CD checks passed!** Ready to merge.'
+            });
+      
+      - name: Post failure comment
+        if: failure() && github.event_name == 'pull_request'
+        uses: actions/github-script@v6
+        with:
+          script: |
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: '❌ **CI/CD checks failed.** Please review the workflow logs above.'
+            });

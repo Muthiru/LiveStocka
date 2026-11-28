@@ -107,7 +107,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useCows } from '~/composables/useCows'
 
 definePageMeta({ layout: 'default' })
@@ -123,19 +123,17 @@ const breedingCows = computed(() => {
   })
 })
 
-const { $supabase } = useNuxtApp()
-
 interface PendingPregCheck { id: string; cow_id?: string; due_in?: string }
 interface ExpectedHeat { id: string; cow_id?: string; days_until?: number | null; expected_in_days?: number | null }
 
 const { data: pregnancyChecksData } = await useAsyncData<PendingPregCheck[]>('pending-preg-checks', async () => {
-  const { data } = await $supabase.from('v_pending_pregnancy_checks').select('*').limit(5)
-  return (data || []) as PendingPregCheck[]
+  // TODO: Implement pending pregnancy checks API
+  return [] as PendingPregCheck[]
 })
 
 const { data: expectedHeatsData } = await useAsyncData<ExpectedHeat[]>('expected-heats', async () => {
-  const { data } = await $supabase.from('v_expected_heats').select('*').limit(5)
-  return (data || []) as ExpectedHeat[]
+  // TODO: Implement expected heats API
+  return [] as ExpectedHeat[]
 })
 
 const pregnancyChecks = pregnancyChecksData

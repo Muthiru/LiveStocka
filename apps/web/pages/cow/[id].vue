@@ -298,7 +298,6 @@
 <script setup>
 import { getAgeParts } from '~/utils/formatDate'
 
-const { $supabase } = useNuxtApp()
 const { getCowById, getStatusClass } = useCows()
 const route = useRoute()
 const router = useRouter()
@@ -366,69 +365,9 @@ const milkStats = ref({
 })
 
 async function exportProfile() {
-  if (!cow.value) return
-
-  try {
-    const { data: allHealth } = await $supabase
-      .from('health_records')
-      .select('*')
-      .eq('cow_id', cow.value.id)
-      .order('record_date', { ascending: false })
-
-    const { data: allMilk } = await $supabase
-      .from('milk_production')
-      .select('*')
-      .eq('cow_id', cow.value.id)
-      .order('production_date', { ascending: false })
-
-    let report = `COW PROFILE: ${cow.value.name.toUpperCase()}\n`
-    report += `==========================================\n\n`
-
-    report += `DETAILS\n`
-    report += `-------\n`
-    report += `Name: ${cow.value.name}\n`
-    report += `Tag ID: ${cow.value.tag_id}\n`
-    report += `Breed: ${cow.value.breed || 'N/A'}\n`
-    report += `Status: ${cow.value.status}\n`
-    report += `Birth Date: ${formatDate(cow.value.birth_date)}\n`
-    report += `Age: ${formatAge(cow.value.birth_date)}\n\n`
-
-    report += `HEALTH RECORDS (${allHealth?.length || 0})\n`
-    report += `-----------------\n`
-    if (allHealth?.length) {
-      allHealth.forEach(r => {
-        report += `[${formatDate(r.record_date)}] Type: ${r.record_type} | Title: ${r.title || 'N/A'} | Cost: $${r.cost || 0}\n`
-        report += `  Description: ${r.description || 'None'}\n`
-        if (r.treatment) report += `  Treatment: ${r.treatment}\n`
-        if (r.next_checkup_date) report += `  Next Checkup: ${formatDate(r.next_checkup_date)}\n`
-        report += `-----------------\n`
-      })
-    } else {
-      report += `No health records found.\n`
-    }
-    report += `\n`
-
-    report += `MILK PRODUCTION (${allMilk?.length || 0})\n`
-    report += `-------------------\n`
-    if (allMilk?.length) {
-      allMilk.forEach(m => {
-        const midday = m.midday_yield ? `, Mid: ${m.midday_yield}L` : ''
-        report += `[${formatDate(m.production_date)}] Total: ${m.total_yield}L (M: ${m.morning_yield}L${midday}, E: ${m.evening_yield}L)\n`
-      })
-    } else {
-      report += `No milk production records found.\n`
-    }
-
-    const blob = new Blob([report], { type: 'text/plain' })
-    const link = document.createElement('a')
-    link.href = URL.createObjectURL(blob)
-    link.download = `${cow.value.name}_profile.txt`
-    link.click()
-    URL.revokeObjectURL(link.href)
-  } catch (err) {
-    console.error('Error exporting profile:', err)
-    useAppToast().error('Failed to export profile')
-  }
+  // TODO: Implement export via Neon API routes
+  console.warn('Cow profile export functionality migrating to Neon API routes')
+  return
 }
 
 const handleEdit = () => {
@@ -441,48 +380,11 @@ const goBack = () => {
 
 
 async function loadMilkProduction() {
-  loadingMilk.value = true
-  
-  try {
-    const cowId = cow.value?.id
-    if (!cowId) {
-      milkRecords.value = []
-      return
-    }
-    // Fetch milk production records
-    const { data: records } = await $supabase
-      .from('milk_production')
-      .select('*')
-      .eq('cow_id', cowId)
-      .order('production_date', { ascending: false })
-      .limit(30)
-
-    milkRecords.value = records || []
-
-    // Calculate stats
-    const now = new Date()
-    const last7Days = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
-    const last30Days = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)
-
-    const records7Days = records?.filter(r => new Date(r.production_date) >= last7Days) || []
-    const records30Days = records?.filter(r => new Date(r.production_date) >= last30Days) || []
-
-    milkStats.value.last7Days = records7Days
-      .reduce((sum, r) => sum + Number.parseFloat(r.total_yield || 0), 0)
-      .toFixed(1)
-
-    milkStats.value.last30Days = records30Days
-      .reduce((sum, r) => sum + Number.parseFloat(r.total_yield || 0), 0)
-      .toFixed(1)
-
-    milkStats.value.average = records30Days.length > 0
-      ? (Number.parseFloat(milkStats.value.last30Days) / records30Days.length).toFixed(1)
-      : 0
-  } catch (err) {
-    console.error('Error loading milk production:', err)
-  } finally {
-    loadingMilk.value = false
-  }
+  // TODO: Implement milk production loading via Neon API routes
+  console.warn('Cow profile: Milk production loading migrating to Neon API routes')
+  loadingMilk.value = false
+  milkRecords.value = []
+  return
 }
 
 onMounted(async () => {

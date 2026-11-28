@@ -1,4 +1,13 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+import { config as loadEnv } from 'dotenv'
+import { fileURLToPath } from 'node:url'
+
+// Nuxt loads `.env` automatically, but this project keeps local credentials in
+// `.env.local`. Load both app and repo-level files before resolving module
+// options so Clerk receives its publishable key during initialization.
+loadEnv({ path: fileURLToPath(new URL('.env.local', import.meta.url)) })
+loadEnv({ path: fileURLToPath(new URL('../../.env.local', import.meta.url)) })
+
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   ssr: false,
@@ -19,14 +28,19 @@ export default defineNuxtConfig({
   modules: [
     '@nuxt/ui',
     '@nuxt/icon',
-    '@nuxt/eslint'
+    '@nuxt/eslint',
+    '@pinia/nuxt',
+    '@clerk/nuxt'
   ],
+  clerk: {
+    publishableKey: process.env.NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY || process.env.CLERK_PUBLISHABLE_KEY || '',
+    skipServerMiddleware: true
+  },
   css: ['~/assets/css/main.css'],
   runtimeConfig: {
     public: {
       appUrl: process.env.NUXT_PUBLIC_APP_URL || process.env.APP_URL || '',
-      supabaseUrl: process.env.NUXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || '',
-      supabaseAnonKey: process.env.NUXT_PUBLIC_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || ''
+      clerkPublishableKey: process.env.NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY || process.env.CLERK_PUBLISHABLE_KEY || ''
     }
   },
   nitro: {

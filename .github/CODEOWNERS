@@ -1,0 +1,27 @@
+# CODEOWNERS - Define code review requirements
+
+# Default: any code changes need your approval
+* @muthiru
+
+# Migration-specific files need migration phase reviewer
+/docs/MIGRATION* @muthiru
+/.github/agents/** @muthiru
+/.github/workflows/** @muthiru
+
+# Auth system changes
+/apps/web/composables/useClerkAuth.ts @muthiru
+/apps/web/middleware/auth.ts @muthiru
+/apps/web/pages/auth/** @muthiru
+
+# API functions (Vercel)
+/apps/web/server/api/** @muthiru
+
+# Database migrations
+/packages/database/** @muthiru
+
+# Tests must be reviewed
+/__tests__/** @muthiru
+/**/*.spec.ts @muthiru
+
+# Agent definitions require review
+/.github/agents/** @muthiru

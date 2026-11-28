@@ -1,162 +1,97 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import { ref } from 'vue'
-
-export interface ProductionRecord {
-    id: string
-    cow_id: string
-    production_date: string
-    morning_yield: number
-    midday_yield: number
-    evening_yield: number
-    total_yield: number
-    morning_time?: string
-    midday_time?: string
-    evening_time?: string
-    notes?: string
-    cows?: {
-        name: string
-        tag_id: string
-    }
-}
-
-export interface ProductionFormData {
-    cow_id: string
-    production_date: string
-    morning_yield?: number
-    midday_yield?: number
-    evening_yield?: number
-    morning_time?: string
-    midday_time?: string
-    evening_time?: string
-    notes?: string
-}
+import type { Ref } from 'vue'
+import type { MilkProduction, MilkProductionFormData, MilkStats } from '~/types'
 
 export const useMilkProduction = () => {
-    const { $supabase } = useNuxtApp()
-    const loading = ref(false)
-    const error = ref<string | null>(null)
+  const milkProduction: Ref<MilkProduction[]> = ref([])
+  const loading: Ref<boolean> = ref(false)
+  const error: Ref<string | null> = ref(null)
+  const { getAuthToken } = useClerkAuth()
+  const { success, error: showError } = useAppToast()
 
-    // Helper to get auth token (consistent with all other composables)
-    const getAuthToken = async (): Promise<string | null> => {
-        const { data } = await $supabase.auth.getSession()
-        return data?.session?.access_token || null
+  const fetchMilkProduction = async (cowId?: string): Promise<MilkProduction[]> => {
+    try {
+      loading.value = true
+      error.value = null
+
+      const token = await getAuthToken()
+      if (!token) {
+        throw new Error('Authentication required')
+      }
+
+      const url = cowId ? `/api/milk-production?cow_id=${cowId}` : '/api/milk-production'
+      const response = await $fetch<{ success: boolean; data: MilkProduction[] }>(url, {
+        headers: { Authorization: `Bearer ${token}` }
+      })
+
+      if (response.success) {
+        milkProduction.value = response.data
+        return response.data
+      } else {
+        throw new Error('Failed to fetch milk production records')
+      }
+    } catch (err) {
+      error.value = getErrorMessage(err)
+      showError(error.value)
+      console.error('Error fetching milk production:', err)
+      return []
+    } finally {
+      loading.value = false
     }
+  }
 
-    const fetchProduction = async (date?: string): Promise<ProductionRecord[]> => {
-        loading.value = true
-        error.value = null
-        try {
-            const token = await getAuthToken()
-            if (!token) throw new Error('User not authenticated')
+  const createMilkProduction = async (productionData: MilkProductionFormData): Promise<MilkProduction | null> => {
+    try {
+      loading.value = true
+      error.value = null
 
-            let query = 'milkProductionService/production_records'
-            if (date) {
-                query += `?date=${date}`
-            }
+      const token = await getAuthToken()
+      if (!token) {
+        throw new Error('Authentication required')
+      }
 
-            const { data: responseData, error: err } = await $supabase.functions.invoke(query, {
-                method: 'GET',
-                headers: { Authorization: `Bearer ${token}` }
-            })
+      const response = await $fetch<{ success: boolean; data: MilkProduction }>('/api/milk-production/create', {
+        method: 'POST',
+        headers: { 
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: productionData
+      })
 
-            if (err) throw err
-            if (responseData?.error) throw new Error(responseData.error)
-
-            return responseData?.records || []
-        } catch (e: any) {
-            error.value = e.message
-            console.error('Error fetching production records:', e)
-            return []
-        } finally {
-            loading.value = false
-        }
+      if (response.success) {
+        success('Milk production record created successfully')
+        await fetchMilkProduction(productionData.cow_id)
+        return response.data
+      } else {
+        throw new Error('Failed to create milk production record')
+      }
+    } catch (err) {
+      error.value = getErrorMessage(err)
+      showError(error.value)
+      console.error('Error creating milk production:', err)
+      return null
+    } finally {
+      loading.value = false
     }
+  }
 
-    const addProduction = async (record: ProductionFormData): Promise<any> => {
-        loading.value = true
-        error.value = null
-        try {
-            const token = await getAuthToken()
-            if (!token) throw new Error('User not authenticated')
+  const getProductionStats = async (): Promise<MilkStats | null> => {
+    // TODO: Implement stats API route
+    return null
+  }
 
-            const { data: responseData, error: err } = await $supabase.functions.invoke('milkProductionService/create_production', {
-                method: 'POST',
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    'Content-Type': 'application/json'
-                },
-                body: record
-            })
+  const bulkCreateProduction = async (_productionData: MilkProductionFormData[]): Promise<MilkProduction[]> => {
+    // TODO: Implement bulk create API route
+    return []
+  }
 
-            if (err) throw err
-            if (responseData?.error) throw new Error(responseData.error)
-
-            return responseData
-        } catch (e: any) {
-            error.value = e.message
-            throw e
-        } finally {
-            loading.value = false
-        }
-    }
-
-    const fetchStats = async () => {
-        loading.value = true
-        try {
-            const token = await getAuthToken()
-            if (!token) throw new Error('User not authenticated')
-
-            const { data: responseData, error: err } = await $supabase.functions.invoke('milkProductionService/production_stats', {
-                method: 'GET',
-                headers: { Authorization: `Bearer ${token}` }
-            })
-
-            if (err) throw err
-            if (responseData?.error) throw new Error(responseData.error)
-
-            return responseData
-        } catch (e: any) {
-            console.error('Error fetching milk stats:', e)
-            return null
-        } finally {
-            loading.value = false
-        }
-    }
-
-    const bulkAddProduction = async (records: ProductionFormData[]): Promise<any> => {
-        loading.value = true
-        error.value = null
-        try {
-            const token = await getAuthToken()
-            if (!token) throw new Error('User not authenticated')
-
-            const { data: responseData, error: err } = await $supabase.functions.invoke('milkProductionService/bulk_create_production', {
-                method: 'POST',
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    'Content-Type': 'application/json'
-                },
-                body: { records }
-            })
-
-            if (err) throw err
-            if (responseData?.error) throw new Error(responseData.error)
-
-            return responseData
-        } catch (e: any) {
-            error.value = e.message
-            throw e
-        } finally {
-            loading.value = false
-        }
-    }
-
-    return {
-        loading,
-        error,
-        fetchProduction,
-        addProduction,
-        bulkAddProduction,
-        fetchStats
-    }
+  return {
+    milkProduction,
+    loading,
+    error,
+    fetchMilkProduction,
+    createMilkProduction,
+    getProductionStats,
+    bulkCreateProduction
+  }
 }

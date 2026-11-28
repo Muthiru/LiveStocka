@@ -6,7 +6,7 @@
 --   2. Remove legacy unused indexes that are never queried (17 warnings)
 --
 -- IMPORTANT: The newly created foreign key indexes may appear as "unused"
--- in Supabase linter, but this is a false positive. These indexes are
+-- in static analysis, but this is a false positive. These indexes are
 -- ESSENTIAL for foreign key performance and will be heavily used in
 -- production once there is actual query traffic and data. Do NOT drop them.
 -- ============================================================================
