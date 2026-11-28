@@ -18,22 +18,23 @@ To get started with this project, follow these steps:
 * `npm run build`: Build the application
 * `npm run lint`: Run linting checks
 * `npm run test`: Run all tests
-* `npm run test:unit`: Run unit tests
-* `npm run test:integration`: Run integration tests
+* `npm --prefix apps/web run test -- --run`: Run the web app test suite once
 
 ## Code Architecture
-The codebase is organized into the following directories:
-* `src`: Source code for the application
-* `tests`: Unit tests and integration tests
-* `docs`: Documentation for the application
+The Nuxt application lives in `apps/web/`:
+* `apps/web/pages` and `apps/web/components`: routes and Vue UI
+* `apps/web/composables`: reusable application state and API calls
+* `apps/web/server/api`: authenticated server endpoints
+* `apps/web/tests`: Vitest tests
+* `apps/web/migrations`: canonical ordered Neon migrations
+* `docs`: project backlog and supporting documentation
 
 ## Important Information
-* The application uses Nuxt 3, Vue 3, TypeScript, and Tailwind CSS for the frontend, and Supabase (PostgreSQL, Auth, Storage) for the backend.
-* The database schema is defined in `packages/database/`.
-* The API endpoints are documented in `docs/TODO.md`.
+* The application uses Nuxt 4, Vue 3, TypeScript, and Tailwind CSS for the frontend, Clerk for authentication, and Neon PostgreSQL for the backend.
+* The canonical database schema is defined in `apps/web/migrations/`; `packages/database/` contains historical SQL fragments only.
+* The project backlog is documented in `docs/TODO.md`.
 * The project uses Row Level Security (RLS) to ensure users can only access their own farm data.
-* The application is deployed to Vercel and Supabase.
+* The application is deployed to Vercel with Neon PostgreSQL and Clerk.
 * The project is licensed under the MIT License.
 * For detailed setup and development guides, see the documentation files listed above.
-* Project Status: 70% Complete (Active Development)
-* Last Updated: February 9, 2026
+* Project Status: Active Development
