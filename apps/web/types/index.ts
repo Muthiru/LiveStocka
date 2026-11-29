@@ -17,6 +17,8 @@ export interface Cow {
   age?: number
   weight?: number
   status: 'active' | 'sold' | 'deceased' | 'dry' | 'bull'
+  is_external?: boolean
+  external_reference?: string | null
   birth_date?: string
   sire?: string
   sire_id?: string
@@ -133,7 +135,9 @@ export interface CowFormData {
   status: string
   birth_date?: string
   sire?: string
+  sire_id?: string
   dam?: string
+  dam_id?: string
   genetic_line?: string
   notes?: string
 }

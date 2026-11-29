@@ -7,22 +7,29 @@
     :dismissible="!saving"
     :close="false"
     :ui="{
-      overlay: 'z-[1000] bg-slate-900/20',
-      content: 'z-[1001] bg-slate-50 flex flex-col',
-      body: 'flex-1 overflow-hidden p-3 sm:p-6'
+      overlay: 'z-[1000] bg-slate-900/35 backdrop-blur-[2px]',
+      content: 'z-[1001] flex flex-col bg-[#f5f6f2]',
+      body: 'flex-1 overflow-hidden p-2 sm:p-5 lg:p-8'
     }"
     @update:open="setOpen"
   >
     <template #body>
       <div class="mx-auto h-full w-full max-w-5xl">
-        <div class="flex h-full flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-          <div class="flex items-start justify-between gap-4 border-b border-slate-200 px-3 py-3 sm:px-4 sm:py-4">
+        <div class="flex h-full flex-col overflow-hidden rounded-2xl border border-[#e1e4da] bg-white shadow-[0_24px_80px_-30px_rgba(39,48,32,0.32)] sm:rounded-3xl">
+          <div class="flex items-start justify-between gap-4 border-b border-[#e9ebe4] bg-gradient-to-r from-[#fbfbf8] to-white px-4 py-4 sm:px-7 sm:py-5">
             <div class="min-w-0">
-              <div class="text-sm font-semibold text-slate-900 sm:text-base">
-                {{ isEdit ? 'Edit health record' : 'Add health record' }}
-              </div>
-              <div class="mt-1 text-sm text-slate-500">
-                {{ isEdit ? 'Update details for this record.' : 'Record vaccinations, treatments, checkups, and more.' }}
+              <div class="flex items-center gap-3">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e9eee2] text-[#59664b]">
+                  <Icon name="lucide:heart-pulse" class="h-5 w-5" />
+                </span>
+                <div>
+                  <div class="text-base font-bold tracking-tight text-slate-900 sm:text-lg">
+                    {{ isEdit ? 'Edit health record' : 'Add health record' }}
+                  </div>
+                  <div class="mt-0.5 text-xs leading-5 text-slate-500 sm:text-sm">
+                    {{ isEdit ? 'Update details for this record.' : 'Keep care, treatment, and follow-up details together.' }}
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -37,10 +44,11 @@
             />
           </div>
 
-          <div class="flex-1 overflow-y-auto px-3 py-4 sm:px-4 sm:py-5">
-            <form id="health-record-form" class="space-y-4 sm:space-y-6" @submit.prevent="handleSubmit">
+          <div class="flex-1 overflow-y-auto px-4 py-4 sm:px-7 sm:py-6">
+            <form id="health-record-form" class="health-form space-y-5 sm:space-y-7" @submit.prevent="handleSubmit">
+            <p class="text-xs text-slate-500"><span class="font-semibold text-rose-600">*</span> Required fields</p>
             <!-- Cow Selection and Record Type -->
-            <div class="grid grid-cols-2 gap-3 sm:gap-4">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
               <div>
                 <label for="cow_id" class="block text-sm font-medium text-gray-700 mb-2">
                   Cow <span class="text-red-500">*</span>
@@ -82,8 +90,8 @@
             </div>
 
             <!-- Title and Date/Time -->
-            <div class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
-              <div class="col-span-2 md:col-span-1">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+              <div class="sm:col-span-2 lg:col-span-1">
                 <label for="title" class="block text-sm font-medium text-gray-700 mb-2">
                   Title <span class="text-red-500">*</span>
                 </label>
@@ -139,9 +147,9 @@
             </div>
 
             <!-- Type-specific fields: Vaccination -->
-            <div v-if="formData.record_type === 'vaccination'" class="space-y-3 rounded-lg bg-blue-50 p-3 sm:space-y-4 sm:p-4">
-              <h4 class="font-medium text-gray-900">Vaccination Details</h4>
-              <div class="grid grid-cols-2 gap-3 sm:gap-4">
+            <div v-if="formData.record_type === 'vaccination'" class="space-y-4 rounded-2xl border border-[#e3e8da] bg-[#f7f8f3] p-4 sm:p-5">
+              <h4 class="flex items-center gap-2 font-semibold text-slate-900"><Icon name="lucide:syringe" class="h-4 w-4 text-[#697455]" /> Vaccination details</h4>
+              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
                 <div>
                   <label for="vaccine_name" class="block text-sm font-medium text-gray-700 mb-2">Vaccine Name</label>
                   <input
@@ -162,7 +170,7 @@
                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
                   >
                 </div>
-                <div class="col-span-2">
+                <div class="sm:col-span-2">
                   <label for="administered_by_vacc" class="block text-sm font-medium text-gray-700 mb-2">Administered By</label>
                   <input
                     id="administered_by_vacc"
@@ -176,10 +184,10 @@
             </div>
 
             <!-- Type-specific fields: Medication -->
-            <div v-if="formData.record_type === 'medication'" class="space-y-3 rounded-lg bg-purple-50 p-3 sm:space-y-4 sm:p-4">
-              <h4 class="font-medium text-gray-900">Medication Details</h4>
-              <div class="grid grid-cols-2 gap-3 sm:gap-4">
-                <div class="col-span-2 md:col-span-1">
+            <div v-if="formData.record_type === 'medication'" class="space-y-4 rounded-2xl border border-[#e8e3d4] bg-[#faf8f1] p-4 sm:p-5">
+              <h4 class="flex items-center gap-2 font-semibold text-slate-900"><Icon name="lucide:pill" class="h-4 w-4 text-[#89754a]" /> Medication details</h4>
+              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
+                <div>
                   <label for="medication_name" class="block text-sm font-medium text-gray-700 mb-2">Medication Name</label>
                   <input
                     id="medication_name"
@@ -199,7 +207,7 @@
                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
                   >
                 </div>
-                <div class="col-span-2">
+                <div class="sm:col-span-2">
                   <label for="administered_by_med" class="block text-sm font-medium text-gray-700 mb-2">Administered By</label>
                   <input
                     id="administered_by_med"
@@ -213,9 +221,9 @@
             </div>
 
             <!-- Type-specific fields: Disease/Treatment -->
-            <div v-if="['disease', 'treatment'].includes(formData.record_type)" class="space-y-3 rounded-lg bg-red-50 p-3 sm:space-y-4 sm:p-4">
-              <h4 class="font-medium text-gray-900">{{ formData.record_type === 'disease' ? 'Disease' : 'Treatment' }} Details</h4>
-              <div class="grid grid-cols-2 gap-3 sm:gap-4">
+            <div v-if="['disease', 'treatment'].includes(formData.record_type)" class="space-y-4 rounded-2xl border border-[#eadfda] bg-[#faf6f3] p-4 sm:p-5">
+              <h4 class="flex items-center gap-2 font-semibold text-slate-900"><Icon name="lucide:clipboard-plus" class="h-4 w-4 text-[#8a6a55]" /> {{ formData.record_type === 'disease' ? 'Health assessment' : 'Treatment plan' }}</h4>
+              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
                 <div>
                   <label for="disease_name" class="block text-sm font-medium text-gray-700 mb-2">Disease Name</label>
                   <input
@@ -240,7 +248,7 @@
                     <option value="critical">Critical</option>
                   </select>
                 </div>
-                <div class="col-span-2 md:col-span-2">
+                <div class="sm:col-span-2">
                   <label for="symptoms" class="block text-sm font-medium text-gray-700 mb-2">Symptoms</label>
                   <textarea
                     id="symptoms"
@@ -250,7 +258,7 @@
                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
-                <div class="col-span-2 md:col-span-2">
+                <div class="sm:col-span-2">
                   <label for="diagnosis" class="block text-sm font-medium text-gray-700 mb-2">Diagnosis</label>
                   <textarea
                     id="diagnosis"
@@ -260,7 +268,7 @@
                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
-                <div class="col-span-2 md:col-span-2">
+                <div class="sm:col-span-2">
                   <label for="treatment_plan" class="block text-sm font-medium text-gray-700 mb-2">Treatment Plan</label>
                   <textarea
                     id="treatment_plan"
@@ -274,9 +282,12 @@
             </div>
 
             <!-- Veterinarian Information -->
-            <div class="space-y-4 p-4 bg-gray-50 rounded-lg">
-              <h4 class="font-medium text-gray-900">Veterinarian Information (Optional)</h4>
-              <div class="grid grid-cols-2 gap-4">
+            <div class="space-y-4 rounded-2xl border border-[#e8e9e1] bg-[#fafaf7] p-4 sm:p-5">
+              <div>
+                <h4 class="flex items-center gap-2 font-semibold text-slate-900"><Icon name="lucide:stethoscope" class="h-4 w-4 text-[#697455]" /> Veterinarian information <span class="text-xs font-normal text-slate-400">Optional</span></h4>
+                <p class="mt-1 text-xs text-slate-500">Add a contact and follow-up date if needed.</p>
+              </div>
+              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
                 <div>
                   <label for="vet_name" class="block text-sm font-medium text-gray-700 mb-2">Vet Name</label>
                   <input
@@ -297,7 +308,7 @@
                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
                   >
                 </div>
-                <div class="col-span-2">
+                <div class="sm:col-span-2">
                   <label for="next_checkup_date" class="block text-sm font-medium text-gray-700 mb-2">
                     Next Checkup Date
                     <span class="text-gray-400 font-normal text-xs ml-1">(for follow-up alerts)</span>
@@ -313,8 +324,8 @@
             </div>
 
             <!-- Cost and Notes -->
-            <div class="grid grid-cols-2 gap-4">
-              <div class="col-span-2 md:col-span-1">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
+              <div>
                 <label for="cost" class="block text-sm font-medium text-gray-700 mb-2">Cost</label>
                 <input
                   id="cost"
@@ -328,7 +339,7 @@
               </div>
             </div>
 
-            <div>
+            <div class="rounded-2xl border border-[#e8e9e1] bg-white p-4 sm:p-5">
               <label for="notes" class="block text-sm font-medium text-gray-700 mb-2">Additional Notes</label>
               <textarea
                 id="notes"
@@ -341,9 +352,11 @@
             </form>
           </div>
 
-          <div class="border-t border-slate-200 bg-white px-4 py-3 sm:px-6">
-            <div class="flex w-full justify-between gap-2">
-              <UButton type="button" color="neutral" variant="outline" :disabled="saving" @click="setOpen(false)">
+          <div class="border-t border-[#e9ebe4] bg-white px-4 py-3 sm:px-7 sm:py-4">
+            <div class="mx-auto flex w-full max-w-5xl items-center justify-between gap-3">
+              <p class="hidden text-xs text-slate-500 sm:block">Your health record is saved to this cow’s profile.</p>
+              <div class="ml-auto flex items-center gap-2">
+              <UButton type="button" color="neutral" variant="outline" class="border-[#dfe2d8]" :disabled="saving" @click="setOpen(false)">
                 Cancel
               </UButton>
               <UButton
@@ -351,10 +364,12 @@
                 form="health-record-form"
                 color="neutral"
                 :loading="saving"
-                class="bg-[#6b705c] text-white hover:bg-[#555a48]"
+                class="bg-[#626b4e] text-white shadow-sm hover:bg-[#525b40]"
               >
-                {{ isEdit ? 'Update record' : 'Add record' }}
+                <Icon :name="isEdit ? 'lucide:save' : 'lucide:plus'" class="mr-1 h-4 w-4" />
+                {{ isEdit ? 'Save changes' : 'Add record' }}
               </UButton>
+              </div>
             </div>
           </div>
         </div>
@@ -488,7 +503,7 @@ const handleSubmit = async () => {
       ? { ...formData.value }
       : Object.fromEntries(
           Object.entries(formData.value).filter(([, value]) => value !== '' && value !== null)
-        ) as HealthRecordFormData
+        ) as unknown as HealthRecordFormData
 
     let result: HealthRecord | null
     if (props.record?.id) {

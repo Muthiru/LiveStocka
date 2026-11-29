@@ -79,7 +79,7 @@
             :key="cow.id"
             type="button"
             class="w-full rounded-lg border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-slate-300 hover:shadow-soft focus:outline-none focus:ring-4 focus:ring-emerald-500/15 sm:p-4"
-              @click="navigateTo(`/cow/${encodeURIComponent(cow.name)}`)"
+              @click="navigateTo(`/cow/${encodeURIComponent(cow.id)}`)"
           >
             <div class="flex items-start justify-between gap-3">
               <div class="min-w-0">
@@ -141,7 +141,7 @@
                 v-for="cow in cows" 
                 :key="cow.id" 
                 class="hover:bg-gray-50 cursor-pointer"
-                @click="navigateTo(`/cow/${encodeURIComponent(cow.name)}`)"
+                @click="navigateTo(`/cow/${encodeURIComponent(cow.id)}`)"
               >
                 <td class="px-6 py-4 whitespace-nowrap">
                   <div class="flex items-center">
@@ -177,7 +177,7 @@
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                   <NuxtLink
-                      :to="`/cow/${encodeURIComponent(cow.name)}`"
+                      :to="`/cow/${encodeURIComponent(cow.id)}`"
                     class="text-emerald-700 hover:text-emerald-900"
                     @click.stop
                   >
@@ -297,16 +297,19 @@ const displayedPages = computed(() => {
 
 // Use watcher for debounced search and filters
 let searchTimeout
+let filtersDebouncing = false
 watch([searchQuery, statusFilter, breedFilter], () => {
   currentPage.value = 1 // Reset to first page
-  clearTimeout(searchTimeout)
+  filtersDebouncing = true
+  if (searchTimeout) clearTimeout(searchTimeout)
   searchTimeout = setTimeout(() => {
-    loadCows()
+    filtersDebouncing = false
+    void loadCows()
   }, 300)
 })
 
 watch(currentPage, () => {
-  loadCows()
+  if (!filtersDebouncing) void loadCows()
 })
 
 async function loadCows() {
@@ -336,7 +339,8 @@ async function loadBreeds() {
   // Or better, just get breeds column if possible, but fetchCows gets all.
   // With 500 rows, it's fine to fetch once for filter options.
   const breeds = [...new Set(allData.map(cow => cow.breed).filter(Boolean))]
-  allBreeds.value = breeds.sort()
+  breeds.sort((left, right) => left.localeCompare(right))
+  allBreeds.value = breeds
 }
 
 function prevPage() {
@@ -354,5 +358,9 @@ function goToPage(page) {
 onMounted(async () => {
   await loadBreeds()
   await loadCows()
+})
+
+onBeforeUnmount(() => {
+  if (searchTimeout) clearTimeout(searchTimeout)
 })
 </script>

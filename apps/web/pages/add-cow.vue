@@ -43,7 +43,9 @@ const form = ref<CowFormData>({
   status: 'active',
   birth_date: '',
   sire: '',
+  sire_id: '',
   dam: '',
+  dam_id: '',
   notes: ''
 })
 

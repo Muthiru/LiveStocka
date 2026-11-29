@@ -1,15 +1,13 @@
 <template>
-  <form class="space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5" @submit.prevent="onSubmit">
-    <div class="flex items-center justify-between gap-3 border-b border-slate-200 pb-3">
+  <form class="space-y-5 rounded-2xl border border-[#e3e5dc] bg-white p-4 shadow-sm sm:space-y-6 sm:p-5" @submit.prevent="onSubmit">
+    <div class="flex items-center justify-between gap-3 border-b border-[#ecece5] pb-4">
         <div class="flex items-center gap-3">
-          <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
-            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-            </svg>
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e9eee2] text-[#59664b]">
+            <Icon name="lucide:activity" class="h-5 w-5" />
           </div>
-          <h4 class="text-sm font-semibold text-slate-900">Record Heat</h4>
+          <div><h4 class="text-base font-semibold text-slate-900">Record heat</h4></div>
         </div>
-      <div v-if="!cowIdProvided" class="text-sm text-slate-500">Select a cow to enable recording</div>
+      <div v-if="!cowIdProvided" class="hidden text-right text-xs text-slate-500 sm:block">Choose a cow above to continue</div>
     </div>
 
     <div v-if="!cowIdProvided" class="space-y-2">
@@ -24,7 +22,7 @@
     <div v-else>
       <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div>
-          <label for="event_time" class="mb-1.5 block text-sm font-medium text-slate-700">Heat Detected At *</label>
+          <label for="event_time" class="mb-1.5 block text-sm font-medium text-slate-700">Standing heat first observed at *</label>
           <input id="event_time" v-model="event_time" type="datetime-local" class="block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15">
         </div>
 
@@ -41,11 +39,12 @@
         </div>
       </div>
 
-      <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
-        <div class="mb-3 text-sm font-medium text-slate-700">Heat Signs Observed</div>
+      <div class="rounded-xl border border-[#e5e7df] bg-[#fafaf7] p-3.5 sm:p-4">
+        <div class="mb-1 text-sm font-semibold text-slate-800">Heat signs observed</div>
+        <p class="mb-3 text-xs text-slate-500">Choose every sign you noticed.</p>
         <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <label v-for="s in signsList" :key="s" class="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50/40">
-            <input v-model="signs" type="checkbox" :value="s" class="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+            <label v-for="s in signsList" :key="s" class="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-[#e3e5dc] bg-white px-3 py-2.5 text-sm text-slate-700 transition hover:border-[#cbd2bd] hover:bg-[#f7f8f3] has-[:checked]:border-[#bdc7ad] has-[:checked]:bg-[#f2f5ec]">
+            <input v-model="signs" type="checkbox" :value="s" class="h-4 w-4 rounded border-slate-300 text-[#626b4e] focus:ring-[#727d62]">
             <span>{{ s }}</span>
           </label>
         </div>
@@ -61,10 +60,10 @@
         <textarea id="notes" v-model="notes" rows="3" class="block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15" />
       </div>
 
-      <div class="flex flex-col gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex flex-col gap-3 border-t border-[#ecece5] pt-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-            <button :disabled="loading || !cowIdProvided" class="inline-flex items-center rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50">
-            <svg class="-ml-1 mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+            <button type="submit" :disabled="loading || !cowIdProvided" class="record-submit inline-flex min-h-11 items-center justify-center rounded-xl px-5 py-2.5 text-sm font-semibold shadow-sm transition focus:outline-none focus:ring-4 focus:ring-[#727d62]/20 disabled:cursor-not-allowed disabled:opacity-50">
+            <Icon name="lucide:check" class="mr-2 h-4 w-4" />
             <span v-if="!loading">Record Heat</span>
             <span v-else>Saving...</span>
           </button>
@@ -86,7 +85,7 @@ const defaultEventTime = (() => {
   const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000)
   return local.toISOString().slice(0, 16)
 })()
-const event_time = ref<string | null>(defaultEventTime)
+const event_time = ref<string>(defaultEventTime)
 const detected_by = ref('')
 const notes = ref('')
 const intensity = ref('moderate')
@@ -115,14 +114,51 @@ const cowIdProvided = computed(() => !!props.cowId)
 const onSubmit = async () => {
   const data = await op.execute()
   if (data) {
-    useAppToast().success('Heat event recorded successfully')
     // Trigger refresh of breeding windows and heat dropdowns
-    refreshNuxtData('active-windows')
+    await Promise.allSettled([
+      refreshNuxtData('active-windows'),
+      refreshNuxtData('breeding-follow-ups')
+    ])
     // Also refresh the specific cow's heats in any BreedingForm
     if (props.cowId) {
-      refreshNuxtData(`heats-${props.cowId}`)
+      await refreshNuxtData(`heats-${props.cowId}`)
     }
   }
 }
 
 </script>
+
+<style scoped>
+form input:not([type='checkbox']),
+form select,
+form textarea {
+  border-color: #dfe2d8;
+  border-radius: 0.75rem;
+  padding: 0.7rem 0.85rem;
+}
+
+form input:not([type='checkbox']):focus,
+form select:focus,
+form textarea:focus {
+  border-color: #858e73;
+  box-shadow: 0 0 0 3px rgb(114 125 98 / 16%);
+}
+
+form textarea {
+  min-height: 5rem;
+  resize: vertical;
+}
+
+.record-submit {
+  background-color: #626b4e !important;
+  color: #fff !important;
+}
+
+.record-submit:hover:not(:disabled) {
+  background-color: #525b40 !important;
+}
+
+.record-submit:disabled {
+  background-color: #a8ad9c !important;
+}
+</style>

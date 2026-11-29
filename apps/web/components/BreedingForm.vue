@@ -1,18 +1,16 @@
 <template>
-  <form class="space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5" @submit.prevent="onSubmit">
-    <div class="flex items-center justify-between gap-3 border-b border-slate-200 pb-3">
+  <form class="space-y-5 rounded-2xl border border-[#e3e5dc] bg-white p-4 shadow-sm sm:space-y-6 sm:p-5" @submit.prevent="onSubmit">
+    <div class="flex items-center justify-between gap-3 border-b border-[#ecece5] pb-4">
       <div class="flex items-center gap-3">
-        <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
-          <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-          </svg>
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e9eee2] text-[#59664b]">
+          <Icon name="lucide:git-branch" class="h-5 w-5" />
         </div>
-        <h4 class="text-sm font-semibold text-slate-900">Record Breeding</h4>
+        <div><h4 class="text-base font-semibold text-slate-900">Record breeding</h4><p class="mt-0.5 text-xs text-slate-500">Link a heat event to the breeding attempt.</p></div>
       </div>
-      <div v-if="!props.cowId" class="text-sm text-slate-500">Select a cow to enable breeding</div>
+      <div v-if="!props.cowId" class="hidden text-right text-xs text-slate-500 sm:block">Choose a cow above to continue</div>
     </div>
 
-    <div v-if="!props.cowId || heatsPending || bullsPending" class="space-y-2">
+    <div v-if="!props.cowId || heatsPending" class="space-y-2">
       <div class="h-10 rounded-lg bg-slate-100 animate-pulse" />
       <div class="h-10 rounded-lg bg-slate-100 animate-pulse" />
       <div class="h-16 rounded-lg bg-slate-100 animate-pulse" />
@@ -23,10 +21,10 @@
 
     <div v-else>
       <div class="space-y-4">
-        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 sm:p-4">
+        <div class="rounded-xl border border-[#e5e7df] bg-[#fafaf7] p-4 sm:p-5">
           <div class="mb-3 flex items-center justify-between gap-3">
             <div>
-              <h5 class="text-sm font-semibold text-slate-900">Breeding Details</h5>
+              <h5 class="text-sm font-semibold text-slate-900">Breeding details</h5>
               <p class="text-xs text-slate-500">Pick the heat event and breeding method first.</p>
             </div>
           </div>
@@ -55,11 +53,11 @@
                 </div>
               </div>
               <div>
-                <label for="sire_id" class="mb-1.5 block text-sm font-medium text-slate-700">Sire / Bull *</label>
+                <label for="sire_breed" class="mb-1.5 block text-sm font-medium text-slate-700">Bull Breed *</label>
                 <div class="relative">
-                  <select id="sire_id" v-model="sire_id" class="block w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 py-2 pr-10 text-sm text-slate-900 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15">
-                    <option value="" disabled>Select sire...</option>
-                    <option v-for="c in bulls" :key="c.id" :value="c.id">{{ c.name || c.tag_id }}</option>
+                  <select id="sire_breed" v-model="sire_breed" class="block w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 py-2 pr-10 text-sm text-slate-900 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15">
+                    <option value="" disabled>Select bull breed...</option>
+                    <option v-for="breed in cowBreeds" :key="breed" :value="breed">{{ breed }}</option>
                   </select>
                   <Icon name="lucide:chevron-down" class="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 </div>
@@ -68,10 +66,10 @@
           </div>
         </div>
 
-        <div class="rounded-xl border border-slate-200 bg-white p-3 sm:p-4 shadow-sm">
+        <div class="rounded-xl border border-[#e5e7df] bg-white p-4 sm:p-5">
           <div class="mb-3 flex items-center justify-between gap-3">
             <div>
-              <h5 class="text-sm font-semibold text-slate-900">Operational Details</h5>
+              <h5 class="text-sm font-semibold text-slate-900">Additional details</h5>
               <p class="text-xs text-slate-500">Optional tracking fields for semen, staff, and cost.</p>
             </div>
           </div>
@@ -101,12 +99,12 @@
 
         <div>
           <label for="notes" class="mb-1.5 block text-sm font-medium text-slate-700">Notes</label>
-          <textarea id="notes" v-model="notes" rows="3" class="block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15" />
+          <textarea id="notes" v-model="notes" rows="3" placeholder="Optional observations or instructions" class="block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15" />
         </div>
 
-        <div class="flex flex-col gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
-          <button :disabled="loading" class="inline-flex items-center rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50">
-            <svg class="-ml-1 mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        <div class="flex flex-col gap-3 border-t border-[#ecece5] pt-4 sm:flex-row sm:items-center sm:justify-between">
+          <button type="submit" :disabled="loading" class="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#626b4e] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#525b40] focus:outline-none focus:ring-4 focus:ring-[#727d62]/20 disabled:cursor-not-allowed disabled:bg-[#a8ad9c] disabled:opacity-50">
+            <Icon name="lucide:check" class="mr-2 h-4 w-4" />
             <span v-if="!loading">Record Breeding</span>
             <span v-else>Saving...</span>
           </button>
@@ -121,11 +119,13 @@
 import { ref } from 'vue'
 import { useAsyncOperation } from '~/composables/useAsyncOperation'
 import { useBreedingEvents } from '~/composables/useBreedingEvents'
+import { cowBreeds } from '~/utils/cowBreeds'
 
 const props = defineProps<{ cowId?: string | null }>()
 
 const heat_event_id = ref<string | null>(null)
 const sire_id = ref<string | null>(null)
+const sire_breed = ref('')
 const notes = ref('')
 const method = ref('ai')
 const semen_batch = ref('')
@@ -134,26 +134,22 @@ const bcs = ref('')
 const cost = ref<number | null>(null)
 
 interface HeatOption { id: string; cow_id: string; cow_name?: string; event_time: string }
-interface Bull { id: string; name?: string; tag_id?: string }
+const { fetchHeatEvents, createBreedingEvent } = useBreedingEvents()
 
-const { fetchBreedingEvents, fetchBulls, createBreedingEvent } = useBreedingEvents()
-
-const heatsKey: string = 'heats-' + (props.cowId || 'none')
+const heatsKey = computed(() => `heats-${props.cowId || 'none'}`)
 const { data: heatsData, pending: heatsPending } = await useAsyncData<HeatOption[]>(heatsKey, async () => {
   if (!props.cowId) return [] as HeatOption[]
-  const events = await fetchBreedingEvents(props.cowId)
+  const events = await fetchHeatEvents(props.cowId)
   return events.map(e => ({
     id: e.id,
     cow_id: e.cow_id,
     cow_name: e.cow_name,
     event_time: e.event_time
   })) as HeatOption[]
-})
+}, { server: false })
 
-const bullsKey: string = 'bulls'
-const { data: bullsData, pending: bullsPending } = await useAsyncData<Bull[]>(bullsKey, async () => {
-  const bulls = await fetchBulls()
-  return bulls as Bull[]
+watch(() => props.cowId, () => {
+  heat_event_id.value = null
 })
 
 const op = useAsyncOperation(async () => {
@@ -162,6 +158,7 @@ const op = useAsyncOperation(async () => {
     cow_id: props.cowId,
     heat_event_id: heat_event_id.value,
     sire_id: sire_id.value,
+    sire_breed: sire_breed.value || null,
     method: method.value,
     semen_batch: semen_batch.value || null,
     technician: technician.value || null,
@@ -173,12 +170,19 @@ const op = useAsyncOperation(async () => {
 })
 
 const heats = heatsData
-const bulls = bullsData
 
 const loading = op.loading
 const error = op.error
 
 const onSubmit = async () => {
-  await op.execute()
+  const result = await op.execute()
+  if (result) {
+    await Promise.all([
+      refreshNuxtData('breeding-follow-ups'),
+      refreshNuxtData('active-windows')
+    ]).catch((error: unknown) => {
+      console.error('Failed to refresh breeding follow-ups:', error)
+    })
+  }
 }
 </script>

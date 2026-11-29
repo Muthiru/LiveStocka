@@ -1,7 +1,7 @@
 import { createRlsSql } from '~/server/utils/rlsSql'
 
 export default defineEventHandler(async (event) => {
-  const auth = event.context.auth
+  const auth = event.context.auth as unknown as { userId?: string; publicMetadata?: { farmId?: string } }
   const farmId = auth?.publicMetadata?.farmId as string | undefined
 
   if (!farmId) {
@@ -11,10 +11,11 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  const body = await readBody(event)
-  const { cow_id, event_date, notes, intensity } = body
+  const body = await readBody<Record<string, unknown>>(event)
+  const { cow_id, event_date, event_time, notes, intensity, detected_by, signs } = body || {}
 
-  if (!cow_id || !event_date) {
+  if (typeof cow_id !== 'string' || !cow_id || typeof event_time !== 'string'
+    || !/(?:Z|[+-]\d{2}:\d{2})$/i.test(event_time) || Number.isNaN(Date.parse(event_time))) {
     throw createError({
       statusCode: 400,
       statusMessage: 'Bad Request: cow_id and event_date are required'
@@ -26,7 +27,7 @@ export default defineEventHandler(async (event) => {
 
     // Verify the cow belongs to the farm
     const cow = await sql`
-      SELECT id FROM cows WHERE id = ${cow_id} AND farm_id = ${farmId}
+      SELECT id FROM cows WHERE id = ${cow_id} AND farm_id = ${farmId} AND deleted_at IS NULL
     `
 
     if (cow.length === 0) {
@@ -37,9 +38,20 @@ export default defineEventHandler(async (event) => {
     }
 
     // Create the heat event
+    const localEventDate = typeof event_date === 'string' ? event_date : event_time.slice(0, 10)
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(localEventDate)
+      || Number.isNaN(Date.parse(`${localEventDate}T00:00:00.000Z`))
+      || new Date(`${localEventDate}T00:00:00.000Z`).toISOString().slice(0, 10) !== localEventDate) {
+      throw createError({ statusCode: 400, statusMessage: 'Enter a valid heat detection date' })
+    }
+
     const result = await sql`
-      INSERT INTO heat_events (cow_id, farm_id, event_date, event_time, notes, intensity, created_at)
-      VALUES (${cow_id}, ${farmId}, ${event_date}, ${event_date}, ${notes || null}, ${intensity || 'moderate'}, NOW())
+      INSERT INTO heat_events (cow_id, farm_id, event_date, event_time, notes, intensity, detected_by, signs, created_at)
+      VALUES (${cow_id}, ${farmId}, ${localEventDate}::date, ${event_time}::timestamptz,
+        ${typeof notes === 'string' ? notes.trim() || null : null},
+        ${typeof intensity === 'string' ? intensity : 'moderate'},
+        ${typeof detected_by === 'string' ? detected_by.trim() || null : null},
+        ${Array.isArray(signs) && signs.every(sign => typeof sign === 'string') ? signs : []}, NOW())
       RETURNING *
     `
 
@@ -49,6 +61,7 @@ export default defineEventHandler(async (event) => {
     }
   } catch (error) {
     console.error('Error creating heat event:', error)
+    if (error && typeof error === 'object' && 'statusCode' in error) throw error
     throw createError({
       statusCode: 500,
       statusMessage: 'Failed to create heat event'
