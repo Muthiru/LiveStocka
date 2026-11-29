@@ -7,6 +7,7 @@
       :preselected-cow-id="preselectedCowId"
       @save="handleSave"
     />
+    <DashboardHerdAssistant />
 
     <div class="w-full">
       <PageHeader title="Dashboard" subtitle="Overview of your cattle management">
