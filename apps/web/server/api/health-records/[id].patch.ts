@@ -25,10 +25,10 @@ export default defineEventHandler(async (event) => {
   if (Object.hasOwn(body, 'next_due_date') && !Object.hasOwn(body, 'next_checkup_date')) {
     body.next_checkup_date = body.next_due_date
   }
-  const merged = Object.fromEntries(editableFields.map((field) => [
-    field,
-    Object.hasOwn(body, field) ? (body[field] === '' ? null : body[field]) : currentRecord[field]
-  ])) as Record<typeof editableFields[number], unknown>
+  const merged = Object.fromEntries(editableFields.map((field) => {
+    if (!Object.hasOwn(body, field)) return [field, currentRecord[field]]
+    return [field, body[field] === '' ? null : body[field]]
+  })) as Record<typeof editableFields[number], unknown>
   if (!merged.cow_id || !merged.record_type || !merged.title || !merged.record_date) {
     throw createError({ statusCode: 400, statusMessage: 'Cow, record type, title, and date are required' })
   }
