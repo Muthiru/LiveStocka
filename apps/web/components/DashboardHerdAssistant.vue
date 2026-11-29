@@ -4,7 +4,7 @@
       v-if="isOpen"
       id="herd-assistant-panel"
       open
-      class="fixed inset-x-3 bottom-20 m-0 flex h-[680px] max-h-[calc(100dvh-7rem)] max-w-none flex-col overflow-hidden rounded-3xl border border-[#dfe3d7] bg-white p-0 shadow-[0_24px_80px_rgba(35,42,30,0.22)] sm:inset-x-auto sm:bottom-24 sm:right-6 sm:w-[min(420px,calc(100vw-3rem))]"
+      class="fixed inset-x-3 bottom-20 m-0 flex h-[680px] max-h-[calc(100svh-7rem)] max-w-none flex-col overflow-hidden rounded-3xl border border-[#dfe3d7] bg-white p-0 shadow-[0_24px_80px_rgba(35,42,30,0.22)] sm:inset-x-auto sm:bottom-24 sm:right-6 sm:w-[min(420px,calc(100vw-3rem))]"
       aria-labelledby="herd-assistant-title"
       @keydown.esc="isOpen = false"
     >
