@@ -18,14 +18,17 @@ const JWKS_CACHE_TTL_MS = 5 * 60 * 1000
 const jwksCache = new Map<string, CachedJwks>()
 
 export const getClerkIssuer = (publishableKey: string): string => {
-  const match = publishableKey.match(/^pk_(?:test|live)_(.+)$/)
+  const match = /^pk_(?:test|live)_(.+)$/.exec(publishableKey)
   if (!match) {
     throw new Error('The Clerk publishable key is not a valid pk_test_ or pk_live_ key.')
   }
 
   let frontendApiHost: string
   try {
-    frontendApiHost = Buffer.from(match[1], 'base64').toString('utf8').replace(/\$+$/, '')
+    frontendApiHost = Buffer.from(match[1], 'base64').toString('utf8')
+    while (frontendApiHost.endsWith('$')) {
+      frontendApiHost = frontendApiHost.slice(0, -1)
+    }
   } catch {
     throw new Error('Could not read the Clerk Frontend API host from the publishable key.')
   }
