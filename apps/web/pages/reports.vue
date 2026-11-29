@@ -193,7 +193,7 @@ const { fetchAnalytics } = useReports()
 const cows = ref<Cow[]>([])
 const selectedCowId = ref('')
 const analytics = ref<ReportsAnalytics | null>(null)
-const loading = ref(false)
+const loading = ref(true)
 const errorMessage = ref('')
 const todayLocal = () => {
   const now = new Date()
@@ -234,7 +234,11 @@ const handleWindowFocus = () => {
 }
 
 onMounted(async () => {
-  cows.value = await fetchCows()
+  try {
+    cows.value = await fetchCows()
+  } catch (error: unknown) {
+    errorMessage.value = getErrorMessage(error)
+  }
   await loadAnalytics()
   window.addEventListener('focus', handleWindowFocus)
 })

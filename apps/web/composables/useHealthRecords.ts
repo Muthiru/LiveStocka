@@ -1,14 +1,15 @@
 import type { Ref } from 'vue'
 import type { HealthRecord, HealthRecordFormData, HealthRecordWithCow } from '~/types'
 
-type HealthRecordEvent = HealthRecordWithCow & {
+type HealthRecordEvent = HealthRecord & {
   cow_name?: string
   cow_tag_id?: string | null
   next_due_date?: string | null
+  cows?: HealthRecordWithCow['cows']
 }
 
 export const useHealthRecords = () => {
-  const healthRecords: Ref<HealthRecord[]> = ref([])
+  const healthRecords: Ref<HealthRecordEvent[]> = ref([])
   const loading: Ref<boolean> = ref(false)
   const error: Ref<string | null> = ref(null)
   let hasFetchedRecords = false
@@ -145,7 +146,8 @@ export const useHealthRecords = () => {
 
   const getOverdueVaccinations = async (): Promise<HealthRecordEvent[]> => {
     await loadHealthRecordsIfNeeded()
-    const today = new Date().toISOString().slice(0, 10)
+    const date = new Date()
+    const today = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
     return healthRecords.value.filter(record =>
       record.next_checkup_date && record.next_checkup_date.slice(0, 10) < today
     ).map(withCowDetails)

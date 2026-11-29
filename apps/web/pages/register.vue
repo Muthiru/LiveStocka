@@ -22,6 +22,11 @@
 
           <div class="rounded-[32px] border border-white/70 bg-white/90 p-6 shadow-[0_30px_80px_rgba(15,23,42,0.14)] backdrop-blur-xl sm:p-8">
             <div class="min-h-[400px]">
+              <ClerkLoading>
+                <output class="flex min-h-[400px] items-center justify-center" aria-live="polite" aria-busy="true">
+                  <LoadingState :boxed="false" text="Loading sign up…" />
+                </output>
+              </ClerkLoading>
               <ClerkLoaded>
                 <SignUp
                   :fallback-redirect-url="'/'"

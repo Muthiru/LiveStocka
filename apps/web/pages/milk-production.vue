@@ -59,9 +59,10 @@
               id="cow_id"
               v-model="formData.cow_id"
               required
+              :disabled="cowsLoading"
               class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900 shadow-sm outline-none transition focus:border-[#8a9075] focus:ring-4 focus:ring-[#6b705c]/15"
             >
-              <option value="">Choose a cow</option>
+              <option value="">{{ cowsLoading ? 'Loading cows…' : 'Choose a cow' }}</option>
               <option v-for="cow in milkableCows" :key="cow.id" :value="cow.id">
                 {{ cow.name }}{{ cow.tag_id ? ` (${cow.tag_id})` : '' }}
               </option>
@@ -109,7 +110,7 @@
             </div>
             <div class="mt-3 flex min-h-9 items-center justify-between gap-2 rounded-xl bg-stone-50 px-3 py-2">
               <span class="flex min-w-0 items-center gap-2 text-xs text-slate-600"><Icon name="lucide:clock-3" class="h-4 w-4 shrink-0 text-[#788260]" />{{ formData.morning_time ? `Captured ${formatTimeDisplay(formData.morning_time)}` : 'Time captured on entry' }}</span>
-              <button type="button" aria-label="Adjust morning milking time" class="shrink-0 text-xs font-semibold text-[#626b4e] hover:text-[#3f4733]" @click="toggleTimeAdjustment('morning')">{{ timeAdjustmentSession === 'morning' ? 'Done' : 'Adjust' }}</button>
+              <button type="button" class="shrink-0 text-xs font-semibold text-[#626b4e] hover:text-[#3f4733]" @click="toggleTimeAdjustment('morning')">{{ timeAdjustmentSession === 'morning' ? 'Done adjusting morning time' : 'Adjust morning time' }}</button>
             </div>
             <ScrollableTimePicker v-if="timeAdjustmentSession === 'morning'" v-model="formData.morning_time" label="Adjust morning milking time" class="mt-2" />
           </section>
@@ -132,7 +133,7 @@
             </div>
             <div class="mt-3 flex min-h-9 items-center justify-between gap-2 rounded-xl bg-stone-50 px-3 py-2">
               <span class="flex min-w-0 items-center gap-2 text-xs text-slate-600"><Icon name="lucide:clock-3" class="h-4 w-4 shrink-0 text-[#788260]" />{{ formData.midday_time ? `Captured ${formatTimeDisplay(formData.midday_time)}` : 'Time captured on entry' }}</span>
-              <button type="button" aria-label="Adjust midday milking time" class="shrink-0 text-xs font-semibold text-[#626b4e] hover:text-[#3f4733]" @click="toggleTimeAdjustment('midday')">{{ timeAdjustmentSession === 'midday' ? 'Done' : 'Adjust' }}</button>
+              <button type="button" class="shrink-0 text-xs font-semibold text-[#626b4e] hover:text-[#3f4733]" @click="toggleTimeAdjustment('midday')">{{ timeAdjustmentSession === 'midday' ? 'Done adjusting midday time' : 'Adjust midday time' }}</button>
             </div>
             <ScrollableTimePicker v-if="timeAdjustmentSession === 'midday'" v-model="formData.midday_time" label="Adjust midday milking time" class="mt-2" />
           </section>
@@ -155,7 +156,7 @@
             </div>
             <div class="mt-3 flex min-h-9 items-center justify-between gap-2 rounded-xl bg-stone-50 px-3 py-2">
               <span class="flex min-w-0 items-center gap-2 text-xs text-slate-600"><Icon name="lucide:clock-3" class="h-4 w-4 shrink-0 text-[#788260]" />{{ formData.evening_time ? `Captured ${formatTimeDisplay(formData.evening_time)}` : 'Time captured on entry' }}</span>
-              <button type="button" aria-label="Adjust evening milking time" class="shrink-0 text-xs font-semibold text-[#626b4e] hover:text-[#3f4733]" @click="toggleTimeAdjustment('evening')">{{ timeAdjustmentSession === 'evening' ? 'Done' : 'Adjust' }}</button>
+              <button type="button" class="shrink-0 text-xs font-semibold text-[#626b4e] hover:text-[#3f4733]" @click="toggleTimeAdjustment('evening')">{{ timeAdjustmentSession === 'evening' ? 'Done adjusting evening time' : 'Adjust evening time' }}</button>
             </div>
             <ScrollableTimePicker v-if="timeAdjustmentSession === 'evening'" v-model="formData.evening_time" label="Adjust evening milking time" class="mt-2" />
           </section>
@@ -212,7 +213,7 @@
         <div class="flex items-center justify-between">
           <div>
             <p class="text-sm text-gray-600 mb-1">This Week</p>
-            <p class="text-2xl font-bold text-gray-900">{{ stats.weekTotal }} L</p>
+            <p class="text-2xl font-bold text-gray-900">{{ initialDataLoading ? '—' : `${stats.weekTotal} L` }}</p>
           </div>
           <Icon name="lucide:calendar-days" class="h-6 w-6 text-gray-600 sm:h-8 sm:w-8" />
         </div>
@@ -222,7 +223,7 @@
         <div class="flex items-center justify-between">
           <div>
             <p class="text-sm text-gray-600 mb-1">This Month</p>
-            <p class="text-2xl font-bold text-gray-900">{{ stats.monthTotal }} L</p>
+            <p class="text-2xl font-bold text-gray-900">{{ initialDataLoading ? '—' : `${stats.monthTotal} L` }}</p>
           </div>
           <Icon name="lucide:calendar" class="h-6 w-6 text-gray-600 sm:h-8 sm:w-8" />
         </div>
@@ -232,7 +233,7 @@
         <div class="flex items-center justify-between">
           <div>
             <p class="text-sm text-gray-600 mb-1">Avg. per Record</p>
-            <p class="text-2xl font-bold text-gray-900">{{ stats.avgPerCow }} L</p>
+            <p class="text-2xl font-bold text-gray-900">{{ initialDataLoading ? '—' : `${stats.avgPerCow} L` }}</p>
           </div>
           <Icon name="lucide:trending-up" class="h-6 w-6 text-gray-600 sm:h-8 sm:w-8" />
         </div>
@@ -249,25 +250,25 @@
         <div class="rounded-2xl border border-[#dfe2d5] bg-[#f7f7f2] p-3 text-center sm:p-4">
           <Icon name="lucide:sunrise" class="mx-auto mb-2 h-6 w-6 text-[#788260] sm:h-8 sm:w-8" />
           <p class="mb-1 text-sm text-[#5d6351]">Morning Total</p>
-          <p class="text-xl font-bold text-[#50583f]">{{ dailyTotals.morning }} L</p>
-          <p class="mt-1 text-xs text-[#777c6c]">{{ dailyTotals.morningCount }} cows</p>
+          <p class="text-xl font-bold text-[#50583f]">{{ initialDataLoading ? '—' : `${dailyTotals.morning} L` }}</p>
+          <p class="mt-1 text-xs text-[#777c6c]">{{ initialDataLoading ? 'Loading…' : `${dailyTotals.morningCount} cows` }}</p>
         </div>
         <div class="rounded-2xl border border-[#d9dfd0] bg-[#f1f3ec] p-3 text-center sm:p-4">
           <Icon name="lucide:sun" class="mx-auto mb-2 h-6 w-6 text-[#707a59] sm:h-8 sm:w-8" />
           <p class="mb-1 text-sm text-[#5d6351]">Midday Total</p>
-          <p class="text-xl font-bold text-[#50583f]">{{ dailyTotals.midday }} L</p>
-          <p class="mt-1 text-xs text-[#777c6c]">{{ dailyTotals.middayCount }} cows</p>
+          <p class="text-xl font-bold text-[#50583f]">{{ initialDataLoading ? '—' : `${dailyTotals.midday} L` }}</p>
+          <p class="mt-1 text-xs text-[#777c6c]">{{ initialDataLoading ? 'Loading…' : `${dailyTotals.middayCount} cows` }}</p>
         </div>
         <div class="rounded-2xl border border-[#e1dfd3] bg-[#f5f4ee] p-3 text-center sm:p-4">
           <Icon name="lucide:sunset" class="mx-auto mb-2 h-6 w-6 text-[#85866c] sm:h-8 sm:w-8" />
           <p class="mb-1 text-sm text-[#5d6351]">Evening Total</p>
-          <p class="text-xl font-bold text-[#50583f]">{{ dailyTotals.evening }} L</p>
-          <p class="mt-1 text-xs text-[#777c6c]">{{ dailyTotals.eveningCount }} cows</p>
+          <p class="text-xl font-bold text-[#50583f]">{{ initialDataLoading ? '—' : `${dailyTotals.evening} L` }}</p>
+          <p class="mt-1 text-xs text-[#777c6c]">{{ initialDataLoading ? 'Loading…' : `${dailyTotals.eveningCount} cows` }}</p>
         </div>
         <div class="rounded-2xl border border-[#bac3a7] bg-[#e7eadc] p-3 text-center shadow-sm sm:p-4">
           <Icon name="lucide:milk" class="mx-auto mb-2 h-6 w-6 text-[#626b4e] sm:h-8 sm:w-8" />
           <p class="mb-1 text-sm font-medium text-[#50583f]">Grand Total</p>
-          <p class="text-xl font-bold text-[#3f4733]">{{ dailyTotals.total }} L</p>
+          <p class="text-xl font-bold text-[#3f4733]">{{ initialDataLoading ? '—' : `${dailyTotals.total} L` }}</p>
           <p class="mt-1 text-xs text-[#626b4e]">All sessions</p>
         </div>
       </div>
@@ -567,33 +568,41 @@
             <Icon name="lucide:download" class="w-4 h-4 mr-1 sm:mr-2" />
             Export
           </button>
-          <select
-            v-model="filterCow"
-            class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 text-xs sm:text-sm"
-          >
-            <option value="">All Cows</option>
-            <option v-for="cow in cows" :key="cow.id" :value="cow.id">
-              {{ cow.name }}
-            </option>
-          </select>
+          <label class="contents">
+            <span class="sr-only">Filter history by cow</span>
+            <select
+              id="history-cow-filter"
+              v-model="filterCow"
+              class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 text-xs sm:text-sm"
+            >
+              <option value="">All Cows</option>
+              <option v-for="cow in cows" :key="cow.id" :value="cow.id">
+                {{ cow.name }}
+              </option>
+            </select>
+          </label>
 
-          <select
-            v-model="filterPeriod"
-            class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 text-xs sm:text-sm"
-          >
-            <option value="1">Today</option>
-            <option value="7">Last 7 days</option>
-            <option value="30">Last 30 days</option>
-            <option value="365">Last 365 days</option>
-            <option value="all">All time</option>
-          </select>
+          <label class="contents">
+            <span class="sr-only">Filter history by period</span>
+            <select
+              id="history-period-filter"
+              v-model="filterPeriod"
+              class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 text-xs sm:text-sm"
+            >
+              <option value="1">Today</option>
+              <option value="7">Last 7 days</option>
+              <option value="30">Last 30 days</option>
+              <option value="365">Last 365 days</option>
+              <option value="all">All time</option>
+            </select>
+          </label>
         </div>
       </div>
 
       <!-- Loading State -->
-      <div v-if="loadingHistory" class="text-center py-8">
-        <p class="text-gray-600">Loading production records...</p>
-      </div>
+      <output v-if="loadingHistory" aria-live="polite" aria-busy="true" class="block py-8">
+        <LoadingState :boxed="false" text="Loading production records…" size="sm" />
+      </output>
 
       <div v-else-if="historyError" class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-center">
         <Icon name="lucide:cloud-alert" class="mx-auto h-8 w-8 text-rose-600" />
@@ -780,7 +789,8 @@ const existingRecordForEntry = computed(() => productionRecords.value.find(recor
   && String(record.production_date).slice(0, 10) === formData.value.production_date
 ))
 const loading = ref(false)
-const loadingHistory = ref(false)
+const initialDataLoading = ref(true)
+const loadingHistory = ref(true)
 const historyError = ref('')
 const error = ref('')
 const success = ref('')
@@ -985,7 +995,7 @@ async function loadProductionRecords() {
   }
 }
 
-async function loadStats() {
+function loadStats() {
   const now = new Date()
   const weekStart = new Date(now)
   weekStart.setDate(now.getDate() - 7)
@@ -1032,7 +1042,7 @@ async function addProduction() {
       notes: ''
     }
     await loadProductionRecords()
-    await loadStats()
+    loadStats()
     success.value = 'Milk production recorded successfully!'
     toast.success(success.value)
   } catch (err) {
@@ -1054,7 +1064,7 @@ async function deleteRecord(id: string) {
       headers: { Authorization: `Bearer ${token}` }
     })
     productionRecords.value = productionRecords.value.filter(record => record.id !== id)
-    await loadStats()
+    loadStats()
     toast.success('Production record deleted successfully!')
   } catch (err) {
     console.error('Error deleting record:', err)
@@ -1222,7 +1232,7 @@ async function updateProduction() {
       }
     })
     await loadProductionRecords()
-    await loadStats()
+    loadStats()
     closeEditModal()
     toast.success('Production record updated successfully!')
   } catch (err) {
@@ -1263,9 +1273,12 @@ onMounted(async () => {
   }, 60_000)
 
   // Load all cows and filter for milkable
-  await loadCows()
-  await loadProductionRecords()
-  await loadStats()
+  try {
+    await Promise.all([loadCows(), loadProductionRecords()])
+    loadStats()
+  } finally {
+    initialDataLoading.value = false
+  }
 })
 
 onBeforeUnmount(() => {

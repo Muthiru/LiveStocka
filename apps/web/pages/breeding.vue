@@ -24,7 +24,7 @@
               </div>
               <span v-if="selectedCow" class="inline-flex w-fit items-center gap-1.5 rounded-full bg-[#e9eee2] px-3 py-1 text-xs font-semibold text-[#4f5b44]"><span class="h-1.5 w-1.5 rounded-full bg-[#788268]" />{{ selectedCow.name || selectedCow.tag_id }}</span>
             </div>
-            <LoadingState v-if="cowsLoading" :boxed="false" text="Loading cows..." size="sm" />
+            <LoadingState v-if="initialCowsLoading || cowsLoading" :boxed="false" text="Loading cows..." size="sm" />
             <EmptyState
               v-else-if="breedingCows.length === 0"
               :boxed="false"
@@ -93,6 +93,7 @@ definePageMeta({ layout: 'default' })
 
 const { cows, fetchCows, loading: cowsLoading } = useCows()
 const selectedCowId = ref<string | null>(null)
+const initialCowsLoading = ref(true)
 
 // Filter out bulls, deceased, and sold cows from the breeding list
 const breedingCows = computed(() => {
@@ -125,9 +126,13 @@ onMounted(async () => {
   countdownTimer = window.setInterval(() => {
     countdownNow.value = Date.now()
   }, 1_000)
-  await fetchCows()
-  if (breedingCows.value.length > 0) {
-    selectedCowId.value = breedingCows.value[0].id
+  try {
+    await fetchCows()
+    if (breedingCows.value.length > 0) {
+      selectedCowId.value = breedingCows.value[0].id
+    }
+  } finally {
+    initialCowsLoading.value = false
   }
 })
 
