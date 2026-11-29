@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Ref } from 'vue'
 import type { Cow, CowFormData } from '~/types'
 import { getCowStatusColor } from '~/utils/statusHelpers'
@@ -7,6 +6,16 @@ interface FetchCowsParams {
   limit?: number | null
   status?: string | null
   orderBy?: string
+  includeExternal?: boolean
+}
+
+export interface LinkCowParentInput {
+  role: 'sire' | 'dam'
+  parent_id?: string
+  is_external?: boolean
+  name?: string
+  external_reference?: string | null
+  breed?: string | null
 }
 
 const cowStatuses = [
@@ -24,7 +33,7 @@ export const useCows = () => {
   const { getAuthToken } = useClerkAuth()
   const { success, error: showError } = useAppToast()
 
-  const fetchCows = async (_params: FetchCowsParams = {}): Promise<Cow[]> => {
+  const fetchCows = async (params: FetchCowsParams = {}): Promise<Cow[]> => {
     try {
       loading.value = true
       error.value = null
@@ -35,7 +44,8 @@ export const useCows = () => {
       }
 
       const response = await $fetch<{ success: boolean; data: Cow[] }>('/api/cows', {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
+        query: params.includeExternal ? { includeExternal: 'true' } : undefined
       })
 
       if (response.success) {
@@ -92,7 +102,7 @@ export const useCows = () => {
         throw new Error('Authentication required')
       }
 
-      const response = await $fetch<{ success: boolean; data: Cow }>(`/api/cows/${id}`, {
+      const response = await $fetch<{ success: boolean; data: Cow }>(`/api/cows/${encodeURIComponent(id)}`, {
         headers: { Authorization: `Bearer ${token}` }
       })
 
@@ -143,21 +153,43 @@ export const useCows = () => {
     }
   }
 
-  const updateCow = async (_id: string, _updates: Partial<CowFormData>): Promise<Cow | null> => {
-    // TODO: Implement update API route
-    console.warn('Update cow not yet implemented')
-    return null
+  const updateCow = async (id: string, updates: Partial<CowFormData>): Promise<Cow | null> => {
+    const token = await getAuthToken()
+    if (!token) throw new Error('Authentication required')
+
+    const response = await $fetch<{ success: boolean; data: Cow }>(`/api/cows/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${token}` },
+      body: updates
+    })
+
+    if (!response.success) throw new Error('Failed to update cow')
+    return response.data
   }
 
-  const deleteCow = async (_id: string): Promise<boolean> => {
-    // TODO: Implement delete API route
-    console.warn('Delete cow not yet implemented')
-    return false
+  const linkCowParent = async (cowId: string, input: LinkCowParentInput): Promise<void> => {
+    const token = await getAuthToken()
+    if (!token) throw new Error('Authentication required')
+    const response = await $fetch<{ success: boolean }>(`/api/cows/${encodeURIComponent(cowId)}/parents`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: input
+    })
+    if (!response.success) throw new Error('Unable to link this parent')
   }
 
-  const getStats = async (): Promise<any> => {
-    // TODO: Implement stats API route
-    return null
+  const deleteCow = async (id: string): Promise<boolean> => {
+    const token = await getAuthToken()
+    if (!token) throw new Error('Authentication required')
+
+    const response = await $fetch<{ success: boolean }>(`/api/cows/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` }
+    })
+
+    if (!response.success) throw new Error('Failed to delete cow')
+    await fetchCows()
+    return true
   }
 
   const getCowById = async (id: string): Promise<Cow | null> => {
@@ -180,8 +212,8 @@ export const useCows = () => {
     getCowById,
     createCow,
     updateCow,
+    linkCowParent,
     deleteCow,
-    getStats,
     isMilkable
   }
 }

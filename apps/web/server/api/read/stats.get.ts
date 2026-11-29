@@ -15,11 +15,11 @@ export default defineEventHandler(async (event) => {
 
     // Get basic stats for the farm
     const cowCount = await sql`
-      SELECT COUNT(*) as count FROM cows WHERE farm_id = ${farmId}
+      SELECT COUNT(*) as count FROM cows WHERE farm_id = ${farmId} AND is_external = FALSE AND deleted_at IS NULL
     `
 
     const activeCows = await sql`
-      SELECT COUNT(*) as count FROM cows WHERE farm_id = ${farmId} AND status = 'active'
+      SELECT COUNT(*) as count FROM cows WHERE farm_id = ${farmId} AND is_external = FALSE AND deleted_at IS NULL AND status = 'active'
     `
 
     const pregnantCows = await sql`

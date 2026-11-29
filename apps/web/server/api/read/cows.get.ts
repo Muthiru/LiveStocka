@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
     const cows = await sql`
       SELECT id, name, breed, sex, birth_date, status 
       FROM cows 
-      WHERE farm_id = ${farmId}
+      WHERE farm_id = ${farmId} AND is_external = FALSE AND deleted_at IS NULL
       ORDER BY created_at DESC
       LIMIT 50
     `

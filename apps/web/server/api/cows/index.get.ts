@@ -1,5 +1,11 @@
 import { createRlsSql } from '~/server/utils/rlsSql'
 
+function queryNumber(value: unknown, fallback: number): number {
+  if (typeof value !== 'string' || !/^\d+$/.test(value)) return fallback
+  const parsed = Number.parseInt(value, 10)
+  return Number.isSafeInteger(parsed) ? parsed : fallback
+}
+
 /**
  * Vercel API route for fetching cows
  * Neon database access through the authenticated API route
@@ -27,11 +33,12 @@ export default defineEventHandler(async (event) => {
 
     const query = getQuery(event)
     const paginated = query.page !== undefined || query.pageSize !== undefined
-    const page = Math.max(1, Number.parseInt(String(query.page || '1'), 10) || 1)
-    const pageSize = Math.min(100, Math.max(1, Number.parseInt(String(query.pageSize || '10'), 10) || 10))
+    const page = Math.max(1, queryNumber(query.page, 1))
+    const pageSize = Math.min(100, Math.max(1, queryNumber(query.pageSize, 10)))
     const search = typeof query.search === 'string' && query.search.trim() ? query.search.trim() : null
     const status = typeof query.status === 'string' && query.status.trim() ? query.status.trim() : null
     const breed = typeof query.breed === 'string' && query.breed.trim() ? query.breed.trim() : null
+    const includeExternal = query.includeExternal === 'true'
 
     // Query cows for the user's farm. Keep filtering in SQL so pagination
     // returns accurate pages and counts without loading the whole herd.
@@ -40,7 +47,8 @@ export default defineEventHandler(async (event) => {
     const [{ count }] = await sql`
       SELECT COUNT(*)::int AS count
       FROM cows
-      WHERE farm_id = ${farmId}
+      WHERE farm_id = ${farmId} AND deleted_at IS NULL
+        AND (${includeExternal}::boolean OR is_external = FALSE)
         AND (${search}::text IS NULL OR name ILIKE '%' || ${search} || '%' OR tag_number ILIKE '%' || ${search} || '%')
         AND (${status}::text IS NULL OR status = ${status})
         AND (${breed}::text IS NULL OR breed = ${breed})
@@ -49,7 +57,8 @@ export default defineEventHandler(async (event) => {
     const cows = paginated
       ? await sql`
           SELECT * FROM cows
-          WHERE farm_id = ${farmId}
+          WHERE farm_id = ${farmId} AND deleted_at IS NULL
+            AND (${includeExternal}::boolean OR is_external = FALSE)
             AND (${search}::text IS NULL OR name ILIKE '%' || ${search} || '%' OR tag_number ILIKE '%' || ${search} || '%')
             AND (${status}::text IS NULL OR status = ${status})
             AND (${breed}::text IS NULL OR breed = ${breed})
@@ -58,7 +67,8 @@ export default defineEventHandler(async (event) => {
         `
       : await sql`
           SELECT * FROM cows
-          WHERE farm_id = ${farmId}
+          WHERE farm_id = ${farmId} AND deleted_at IS NULL
+            AND (${includeExternal}::boolean OR is_external = FALSE)
             AND (${search}::text IS NULL OR name ILIKE '%' || ${search} || '%' OR tag_number ILIKE '%' || ${search} || '%')
             AND (${status}::text IS NULL OR status = ${status})
             AND (${breed}::text IS NULL OR breed = ${breed})

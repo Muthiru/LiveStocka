@@ -42,60 +42,39 @@
       </template>
     </PageHeader>
 
-    <div class="mx-auto w-[calc(100%-1.5rem)] space-y-6 md:w-full">
-    <!-- Tabs bar (unified pill style) -->
-    <div class="rounded-lg border border-slate-200 bg-white shadow-sm mb-6">
-      <nav class="flex gap-2 overflow-x-auto px-3 py-2 sm:px-4">
-        <button
-          :class="activeTab === 'overview' ? 'bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-700'"
-          class="whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium transition"
-          @click.prevent="goToCow('overview')"
-        >
-          Overview
-        </button>
-        <button
-          :class="activeTab === 'health' ? 'bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-700'"
-          class="whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium transition"
-          @click.prevent="activeTab = 'health'"
-        >
-          Health
-        </button>
-        <button
-          :class="activeTab === 'reproduction' ? 'bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-700'"
-          class="whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium transition"
-          @click.prevent="activeTab = 'reproduction'"
-        >
-          Breeding
-        </button>
-        <button
-          :class="activeTab === 'milk' ? 'bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-700'"
-          class="whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium transition"
-          @click.prevent="goToCow('milk')"
-        >
-          Milk Production
-        </button>
-      </nav>
-    </div>
+    <div class="mx-auto w-[calc(100%-1.5rem)] space-y-5 md:w-full md:space-y-6">
+    <CowProfileTabs :active-tab="activeTab" @select="selectProfileTab" />
 
-        <div v-if="activeTab === 'health'" class="rounded-lg border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
-          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <h3 class="text-base font-semibold text-slate-900">Health Records</h3>
+        <div v-if="activeTab === 'health'" class="overflow-hidden rounded-2xl border border-[#e3e5dc] bg-white shadow-sm">
+          <div class="flex flex-col gap-4 border-b border-[#ecece5] bg-[#fafaf7] p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-4">
+            <div class="flex items-start gap-3">
+              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e9eee2] text-[#59664b]"><Icon name="lucide:heart-pulse" class="h-5 w-5" /></span>
+              <div>
+                <h3 class="text-base font-semibold text-slate-900">Health history</h3>
+                <p class="mt-1 text-sm text-slate-500">Treatments, checkups, and care notes for {{ cow?.name || 'this cow' }}.</p>
+              </div>
+            </div>
             <UButton
               type="button"
               color="neutral"
               variant="solid"
               icon="i-lucide-plus"
-              class="w-full bg-green-600 text-white hover:bg-green-700 sm:w-auto"
+              class="w-full bg-[#626b4e] text-white hover:bg-[#525b40] sm:w-auto"
               @click.prevent.stop="openAdd"
             >
               Add record
             </UButton>
           </div>
 
-          <div class="mt-4 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-5">
-            <input v-model="search" type="text" placeholder="Search title or description" class="form-input col-span-2">
+          <div class="grid grid-cols-1 gap-3 border-b border-[#ecece5] bg-white p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-4">
+            <div class="relative sm:col-span-2">
+              <Icon name="lucide:search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <label for="health-record-search" class="sr-only">Search health records</label>
+              <input id="health-record-search" v-model="search" type="search" placeholder="Search title or description" class="w-full rounded-xl border border-[#dfe2d8] bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-[#929b83] focus:ring-2 focus:ring-[#929b83]/20">
+            </div>
             <div class="relative">
-              <select v-model="typeFilter" class="w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 py-2 pr-10 text-sm text-slate-900 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30">
+              <label for="health-record-type" class="sr-only">Filter by record type</label>
+              <select id="health-record-type" v-model="typeFilter" class="w-full appearance-none rounded-xl border border-[#dfe2d8] bg-white px-3 py-2.5 pr-10 text-sm text-slate-900 shadow-sm outline-none transition focus:border-[#929b83] focus:ring-2 focus:ring-[#929b83]/20">
                 <option value="">All types</option>
                 <option value="vaccination">Vaccination</option>
                 <option value="medication">Medication</option>
@@ -107,7 +86,8 @@
               <Icon name="lucide:chevron-down" class="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             </div>
             <div class="relative">
-              <select v-model="period" class="w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 py-2 pr-10 text-sm text-slate-900 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30">
+              <label for="health-record-period" class="sr-only">Filter by date range</label>
+              <select id="health-record-period" v-model="period" class="w-full appearance-none rounded-xl border border-[#dfe2d8] bg-white px-3 py-2.5 pr-10 text-sm text-slate-900 shadow-sm outline-none transition focus:border-[#929b83] focus:ring-2 focus:ring-[#929b83]/20">
                 <option value="1">Today</option>
                 <option value="7">Last 7 days</option>
                 <option value="30">Last 30 days</option>
@@ -119,7 +99,7 @@
           </div>
         </div>
 
-        <div v-if="activeTab === 'health'" class="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm p-4">
+        <div v-if="activeTab === 'health'" class="overflow-hidden rounded-2xl border border-[#e3e5dc] bg-white p-4 shadow-sm sm:p-5">
           <LoadingState v-if="loading" text="Loading records..." />
           <EmptyState
             v-else-if="filtered.length === 0"
@@ -129,7 +109,7 @@
           />
             <div v-else>
             <div class="grid grid-cols-1 gap-3 lg:grid-cols-2 sm:gap-4">
-              <div v-for="rec in paginated" :key="rec.id" class="rounded-lg border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+              <div v-for="rec in paginated" :key="rec.id" class="rounded-2xl border border-[#e8e9e1] bg-white p-4 shadow-sm transition hover:border-[#d4d8ca] sm:p-5">
                 <div class="flex items-start justify-between gap-3">
                   <div class="min-w-0">
                     <div class="flex flex-wrap items-center gap-2">
@@ -184,14 +164,14 @@
               </div>
             </div>
           </div>
-          <div v-if="!loading && filtered.length" class="flex items-center justify-between border-t border-gray-200 bg-gray-50 px-3 py-3 sm:px-4 sm:py-4">
-            <div class="text-sm text-gray-700">
+          <div v-if="!loading && filtered.length" class="flex flex-col gap-3 border-t border-[#ecece5] bg-[#fafaf7] px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-4">
+            <div class="text-sm text-slate-600">
               <template v-if="filtered.length === 0">Showing <span class="font-medium">0</span> records</template>
               <template v-else>Showing <span class="font-medium">{{ displayStart }}</span> to <span class="font-medium">{{ displayEnd }}</span> of <span class="font-medium">{{ filtered.length }}</span> records</template>
             </div>
-            <div class="flex items-center gap-3">
+            <div class="flex flex-wrap items-center gap-2">
               <div v-if="totalPages > 1" class="flex items-center gap-2">
-                <button :disabled="page === 1" class="px-3 py-1.5 border rounded-md disabled:opacity-50" @click="page--">Previous</button>
+                <button type="button" :disabled="page === 1" class="rounded-lg border border-[#dfe2d8] bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-[#f2f4ed] disabled:opacity-50" @click="page--">Previous</button>
               </div>
 
               <div v-if="totalPages <= 7 && totalPages > 1" class="flex items-center gap-1">
@@ -199,8 +179,8 @@
                   v-for="n in totalPages"
                   :key="n"
                   :class="[
-                    'px-3 py-1.5 border rounded-md',
-                    n === page ? 'bg-green-600 text-white border-green-600' : 'hover:bg-gray-100'
+                    'rounded-lg border px-3 py-1.5 text-sm font-semibold transition',
+                    n === page ? 'border-[#626b4e] bg-[#626b4e] text-white' : 'border-[#dfe2d8] bg-white text-slate-700 hover:bg-[#f2f4ed]'
                   ]"
                   @click="page = n"
                 >
@@ -209,10 +189,10 @@
               </div>
 
               <div v-if="totalPages > 1" class="flex items-center gap-2">
-                <button :disabled="page === totalPages" class="px-3 py-1.5 border rounded-md disabled:opacity-50" @click="page++">Next</button>
+                <button type="button" :disabled="page === totalPages" class="rounded-lg border border-[#dfe2d8] bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-[#f2f4ed] disabled:opacity-50" @click="page++">Next</button>
               </div>
 
-              <div v-if="totalPages > 1" class="ml-3 text-sm text-gray-600">Page <span class="font-medium">{{ page }}</span> of <span class="font-medium">{{ totalPages }}</span></div>
+              <div v-if="totalPages > 1" class="text-sm text-slate-500 sm:ml-2">Page <span class="font-semibold text-slate-700">{{ page }}</span> of <span class="font-semibold text-slate-700">{{ totalPages }}</span></div>
             </div>
           </div>
         </div>
@@ -302,9 +282,8 @@ onMounted(async () => {
   // Auto-open add form if action=add
   if (query.action === 'add' && activeTab.value === 'health') {
     // Small delay to ensure the page is fully loaded
-    setTimeout(() => {
-      openAdd()
-    }, 300)
+    await new Promise(resolve => setTimeout(resolve, 300))
+    await openAdd()
   }
 })
 
@@ -334,7 +313,12 @@ const goToCow = (tab = 'overview') => {
   } catch (e) {
     console.warn('goToCow: sessionStorage set failed', e)
   }
-  return navigateTo(`/cow/${cowRouteParam.value}`)
+  return navigateTo(`/cow/${cowRouteParam.value}?tab=${tab}`)
+}
+
+const selectProfileTab = (tab: string) => {
+  if (tab === 'overview' || tab === 'milk') return goToCow(tab)
+  activeTab.value = tab === 'breeding' ? 'reproduction' : tab
 }
 
 const formatCost = (c) => {
@@ -374,17 +358,16 @@ const exportCSV = () => {
 
 const formatRecordType = (t) => t ? t.charAt(0).toUpperCase() + t.slice(1) : 'Unknown'
 const getTypeColor = (type) => {
-  if (type === 'vaccination') return 'text-blue-700 bg-blue-100 px-2 py-1 rounded-full text-xs font-medium'
-  if (type === 'medication') return 'text-purple-700 bg-purple-100 px-2 py-1 rounded-full text-xs font-medium'
-  if (type === 'disease') return 'text-red-700 bg-red-100 px-2 py-1 rounded-full text-xs font-medium'
-  return 'text-gray-700 bg-gray-100 px-2 py-1 rounded-full text-xs font-medium'
+  if (type === 'disease' || type === 'injury') return 'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200'
+  if (type === 'medication') return 'bg-[#f4f0e5] text-[#77643b] ring-1 ring-inset ring-[#e8dfc6]'
+  if (type === 'vaccination' || type === 'treatment' || type === 'checkup') return 'bg-[#e9eee2] text-[#4f5b44] ring-1 ring-inset ring-[#d7dfcc]'
+  return 'bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200'
 }
 
-const openAdd = () => {
+const openAdd = async () => {
   editing.value = null
-  nextTick(() => {
-    showModal.value = true
-  })
+  await nextTick()
+  showModal.value = true
 }
 
 const onEdit = async (rec) => {
@@ -393,7 +376,7 @@ const onEdit = async (rec) => {
   showModal.value = true
 }
 
-const onDelete = async (rec) => {
+const onDelete = (rec) => {
   deleteTarget.value = rec
   showDeleteModal.value = true
 }

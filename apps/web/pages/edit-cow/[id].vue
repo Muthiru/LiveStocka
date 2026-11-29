@@ -15,7 +15,7 @@
 
       <LoadingState v-if="loading" text="Loading cow details..." />
 
-      <CowForm v-else v-model:form="form" :is-edit="true" @submit="handleSubmit">
+      <CowForm v-else v-model:form="form" :is-edit="true" :cow-id="cowId" @submit="handleSubmit">
         <template #actions>
           <div class="mt-2 space-y-3 sm:mt-4">
             <!-- Delete button section -->
@@ -30,7 +30,7 @@
               </UButton>
               <UButton
                 type="submit"
-                class="bg-green-600 hover:bg-green-700 text-white"
+                class="bg-[#626b4e] text-white hover:bg-[#525b40]"
                 :loading="saving"
                 :disabled="saving || deleting"
               >
@@ -61,7 +61,9 @@ const form = ref<CowFormData>({
   status: 'active',
   birth_date: '',
   sire: '',
+  sire_id: '',
   dam: '',
+  dam_id: '',
   genetic_line: '',
   notes: ''
 })
@@ -70,6 +72,30 @@ const loading = ref(true)
 const saving = ref(false)
 const deleting = ref(false)
 const showDeleteModal = ref(false)
+
+/** A date input only accepts YYYY-MM-DD, while API date values may include a time. */
+const toDateInputValue = (value: string | Date | null | undefined): string => {
+  if (!value) return ''
+
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) return ''
+    const year = value.getFullYear()
+    const month = String(value.getMonth() + 1).padStart(2, '0')
+    const day = String(value.getDate()).padStart(2, '0')
+    return `${year}-${month}-${day}`
+  }
+
+  const dateValue = value.trim()
+  const dateOnly = /^(\d{4}-\d{2}-\d{2})(?:$|T)/.exec(dateValue)?.[1]
+  if (dateOnly) return dateOnly
+
+  const parsed = new Date(dateValue)
+  if (Number.isNaN(parsed.getTime())) return ''
+  const year = parsed.getFullYear()
+  const month = String(parsed.getMonth() + 1).padStart(2, '0')
+  const day = String(parsed.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
 
 // Automatically calculate age when birth date changes
 watch(() => form.value.birth_date, (newDate) => {
@@ -98,9 +124,11 @@ onMounted(async () => {
     age: cow.age?.toString() || '',
     weight: cow.weight?.toString() || '',
     status: cow.status || 'active',
-    birth_date: cow.birth_date || '',
+    birth_date: toDateInputValue(cow.birth_date),
     sire: cow.sire || '',
+    sire_id: cow.sire_id || '',
     dam: cow.dam || '',
+    dam_id: cow.dam_id || '',
     genetic_line: cow.genetic_line || '',
     notes: cow.notes || ''
   }

@@ -83,7 +83,6 @@
           <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
             <div>
               <h3 class="text-base font-semibold text-slate-900">Quick actions</h3>
-              <p class="mt-1 text-sm text-slate-500">Jump into the work you do most.</p>
             </div>
             <Icon name="lucide:move-right" class="h-5 w-5 text-slate-400" />
           </div>
@@ -133,7 +132,6 @@
           <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
             <div>
               <h3 class="text-base font-semibold text-slate-900">Today’s milk production</h3>
-              <p class="mt-1 text-sm text-slate-500">Your herd’s daily totals at a glance.</p>
             </div>
             <span class="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800">Today</span>
           </div>
@@ -152,13 +150,13 @@
             <div v-else class="space-y-3">
               <!-- Summary Stats -->
               <div class="grid grid-cols-2 gap-3">
-                <div class="bg-green-50 rounded p-2 text-center">
-                  <p class="text-lg font-bold text-green-700">{{ todayProduction.totalYield }}L</p>
-                  <p class="text-xs text-green-600">Total Yield</p>
+                <div class="rounded-lg border border-[#dce4d5] bg-[#f2f5ee] p-2.5 text-center">
+                  <p class="text-lg font-bold text-[#46523d]">{{ todayProduction.totalYield }} L</p>
+                  <p class="text-xs font-medium text-[#68745f]">Total yield</p>
                 </div>
-                <div class="bg-blue-50 rounded p-2 text-center">
-                  <p class="text-lg font-bold text-blue-700">{{ todayProduction.totalCows }} / {{ activeCowsCount }}</p>
-                  <p class="text-xs text-blue-600">Cows Milked</p>
+                <div class="rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-center">
+                  <p class="text-lg font-bold text-slate-800">{{ todayProduction.totalCows }} / {{ activeCowsCount }}</p>
+                  <p class="text-xs font-medium text-slate-500">Cows milked</p>
                 </div>
               </div>
               
@@ -166,17 +164,17 @@
               <div class="border-t border-gray-100 pt-2">
                 <p class="text-xs font-medium text-gray-500 uppercase mb-2">By Session</p>
                 <div class="grid grid-cols-1 gap-2 text-center sm:grid-cols-3">
-                  <div class="bg-amber-50 rounded p-2">
-                    <p class="text-sm font-semibold text-amber-700">{{ todayProduction.morning }}L</p>
-                    <p class="text-xs text-amber-600">Morning</p>
+                  <div class="rounded-lg border border-[#e7e4da] bg-[#f7f6f1] p-2">
+                    <p class="text-sm font-semibold text-[#555b47]">{{ todayProduction.morning }} L</p>
+                    <p class="text-xs text-[#777a6b]">Morning</p>
                   </div>
-                  <div class="bg-yellow-50 rounded p-2">
-                    <p class="text-sm font-semibold text-yellow-700">{{ todayProduction.midday }}L</p>
-                    <p class="text-xs text-yellow-600">Midday</p>
+                  <div class="rounded-lg border border-[#e7e4da] bg-[#f7f6f1] p-2">
+                    <p class="text-sm font-semibold text-[#555b47]">{{ todayProduction.midday }} L</p>
+                    <p class="text-xs text-[#777a6b]">Midday</p>
                   </div>
-                  <div class="bg-orange-50 rounded p-2">
-                    <p class="text-sm font-semibold text-orange-700">{{ todayProduction.evening }}L</p>
-                    <p class="text-xs text-orange-600">Evening</p>
+                  <div class="rounded-lg border border-[#e7e4da] bg-[#f7f6f1] p-2">
+                    <p class="text-sm font-semibold text-[#555b47]">{{ todayProduction.evening }} L</p>
+                    <p class="text-xs text-[#777a6b]">Evening</p>
                   </div>
                 </div>
               </div>
@@ -184,12 +182,12 @@
               <!-- Average -->
               <div class="border-t border-gray-100 pt-2 flex items-center justify-between">
                 <span class="text-xs text-gray-600">Avg per cow:</span>
-                <span class="text-sm font-semibold text-gray-900">{{ todayProduction.avgPerCow }}L</span>
+                <span class="text-sm font-semibold text-slate-900">{{ todayProduction.avgPerCow }} L</span>
               </div>
               
               <NuxtLink
                 to="/milk-production"
-                class="block w-full text-center px-3 py-2 border border-gray-300 rounded-md text-xs font-medium text-gray-700 hover:bg-gray-50"
+                class="block w-full rounded-lg border border-[#d8ddd1] px-3 py-2.5 text-center text-sm font-semibold text-[#505a45] transition hover:border-[#aab39d] hover:bg-[#f5f6f1] focus:outline-none focus:ring-2 focus:ring-[#77836a] focus:ring-offset-2"
               >
                 View Full Details →
               </NuxtLink>
@@ -203,7 +201,6 @@
         <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
           <div>
             <h3 class="text-base font-semibold text-slate-900">Upcoming events & alerts</h3>
-            <p class="mt-1 text-sm text-slate-500">Important dates for your herd.</p>
           </div>
           <NuxtLink to="/health-records" class="text-sm font-medium text-emerald-800 hover:text-emerald-900">Health records <Icon name="lucide:arrow-up-right" class="inline h-4 w-4" /></NuxtLink>
         </div>
@@ -254,10 +251,9 @@
 <script setup>
 import { formatRelativeStatus } from '~/utils/formatDate'
 
-const { cows, fetchCows } = useCows()
+const { getAuthToken, getCurrentUser } = useClerkAuth()
 const { getAlertNavigationUrl } = useAlertNavigation()
-const { getOverdueVaccinations, fetchUpcomingEvents, updateHealthRecord } = useHealthRecords()
-const { fetchMilkProduction } = useMilkProduction()
+const { updateHealthRecord } = useHealthRecords()
 const toast = useAppToast()
 
 const cowsCount = ref(0)
@@ -271,6 +267,26 @@ const loadingProduction = ref(true)
 const showAddModal = ref(false)
 const selectedRecord = ref(null)
 const preselectedCowId = ref(null)
+
+const dashboardCache = useState('dashboard-summary-cache', () => ({
+  userId: '',
+  fetchedAt: 0,
+  totalCows: 0,
+  activeCows: 0,
+  healthAlerts: 0,
+  events: [],
+  production: {
+    totalYield: 0,
+    totalCows: 0,
+    morning: 0,
+    midday: 0,
+    evening: 0,
+    avgPerCow: 0
+  }
+}))
+const DASHBOARD_REFRESH_MS = 30_000
+let dashboardRefreshTimer
+let dashboardRefreshInFlight = false
 
 // Today's production data
 const todayProduction = ref({
@@ -359,156 +375,141 @@ async function markEventComplete(event) {
     
     // Update health alerts count
     healthAlertsCount.value = upcomingEvents.value.filter(e => e.type === 'overdue' || e.type === 'due_today').length
+
+    // Reconcile the session cache so the completed reminder does not return
+    // when the dashboard is revisited before its normal refresh interval.
+    dashboardCache.value.fetchedAt = 0
+    await refreshDashboardData({ force: true })
     
     toast.success(`"${event.title}" marked as complete!`)
   }
 }
 
-// Fetch health alerts for upcoming checkups and vaccinations
-async function fetchHealthAlerts() {
-  const events = []
+function mapDashboardEvents(records = []) {
   const today = new Date()
   today.setHours(0, 0, 0, 0)
-  
   const tomorrow = new Date(today)
   tomorrow.setDate(tomorrow.getDate() + 1)
-  
-  // 1. Fetch Overdue (Calls 'healthRecordService/overdue_checkups')
-  const overdueRecords = await getOverdueVaccinations()
-  
-  overdueRecords.forEach(record => {
-     // Overdue items
-     const cowName = record.cows?.name || 'Unknown'
-     const cowTag = record.cows?.tag_id || ''
-     
-     events.push({
-        id: `${record.id}-due-overdue`,
-        type: 'overdue',
-        cow_id: record.cow_id,
-        recordType: record.record_type,
-        title: `OVERDUE: ${record.title}`,
-        description: `${cowName} (${cowTag}) - ${record.record_type}`,
-        date: record.next_due_date, // Service returns 'next_due_date'
-        priority: 1
-     })
-  })
 
-  // 2. Fetch Upcoming (Calls 'healthRecordService/upcoming_events')
-  // Returns next 30 days. We filter for Today and Tomorrow.
-  const upcomingRecords = await fetchUpcomingEvents()
-  
-  upcomingRecords.forEach(record => {
-      if (!record.next_due_date) return
-      
-      const dueDate = new Date(record.next_due_date)
-      dueDate.setHours(0, 0, 0, 0)
-      
-      const cowName = record.cows?.name || 'Unknown'
-      const cowTag = record.cows?.tag_id || ''
-      
-      if (dueDate.getTime() === today.getTime()) {
-         // Due Today
-         events.push({
-            id: `${record.id}-due-today`,
-            type: 'due_today',
-            cow_id: record.cow_id,
-            recordType: record.record_type,
-            title: `Due Today: ${record.title}`,
-            description: `${cowName} (${cowTag}) - ${record.record_type}`,
-            date: record.next_due_date,
-            priority: 2
-         })
-      } else if (dueDate.getTime() === tomorrow.getTime()) {
-         // Due Tomorrow
-         events.push({
-            id: `${record.id}-due-tomorrow`,
-            type: 'due_tomorrow',
-            cow_id: record.cow_id,
-            recordType: record.record_type,
-            title: `Due Tomorrow: ${record.title}`,
-            description: `${cowName} (${cowTag}) - Prepare for ${record.record_type}`,
-            date: record.next_due_date,
-            priority: 3
-         })
-      }
-  })
+  return records.map((record) => {
+    const dueDate = new Date(`${record.next_due_date}T00:00:00`)
+    const cowName = record.cow_name || 'Unknown'
+    const cowTag = record.cow_tag_id || ''
+    let type = 'due_tomorrow'
+    if (dueDate < today) type = 'overdue'
+    else if (dueDate.getTime() === today.getTime()) type = 'due_today'
+    let prefix = 'Due Tomorrow: '
+    if (type === 'overdue') prefix = 'OVERDUE: '
+    else if (type === 'due_today') prefix = 'Due Today: '
 
-  // Sort by priority (overdue first, then today, then tomorrow)
-  events.sort((a, b) => a.priority - b.priority)
-  
-  return events
+    let priority = 3
+    if (type === 'overdue') priority = 1
+    else if (type === 'due_today') priority = 2
+
+    return {
+      id: `${record.id}-due-${type.replace('_', '-')}`,
+      type,
+      cow_id: record.cow_id,
+      recordType: record.record_type,
+      title: `${prefix}${record.title}`,
+      description: `${cowName} (${cowTag}) - ${record.record_type}`,
+      date: record.next_due_date,
+      priority
+    }
+  }).sort((a, b) => a.priority - b.priority)
 }
 
-// Fetch today's herd production summary
-async function fetchTodayProductionData() {
-  loadingProduction.value = true
+function applyDashboardSummary(data) {
+  const total = Number(data.total_yield || 0)
+  const milkedCows = Number(data.milked_cows || 0)
+  const events = mapDashboardEvents(data.alerts || [])
+
+  cowsCount.value = Number(data.total_cows || 0)
+  activeCowsCount.value = Number(data.active_cows || 0)
+  upcomingEvents.value = events
+  healthAlertsCount.value = Number(data.alert_count || 0)
+  todayProduction.value = {
+    totalYield: total.toFixed(1),
+    totalCows: milkedCows,
+    morning: Number(data.morning_yield || 0).toFixed(1),
+    midday: Number(data.midday_yield || 0).toFixed(1),
+    evening: Number(data.evening_yield || 0).toFixed(1),
+    avgPerCow: milkedCows > 0 ? (total / milkedCows).toFixed(1) : '0.0'
+  }
+}
+
+async function refreshDashboardData({ showLoading = false, force = false } = {}) {
+  if (dashboardRefreshInFlight) return
+
+  const userId = getCurrentUser()?.id || ''
+  const cacheIsCurrent = dashboardCache.value.userId === userId
+    && Date.now() - dashboardCache.value.fetchedAt < DASHBOARD_REFRESH_MS
+
+  if (!force && cacheIsCurrent) {
+    applyDashboardSummary(dashboardCache.value)
+    loading.value = false
+    loadingProduction.value = false
+    return
+  }
+
+  dashboardRefreshInFlight = true
+  if (showLoading) {
+    loading.value = true
+    loadingProduction.value = true
+  }
+
   try {
-    const today = new Date().toISOString().split('T')[0]
-    
-    // Fetch records for today
-    const milkRecords = await fetchMilkProduction()
-    const milkData = milkRecords.filter(record => record.production_date === today)
-    
-    if (milkData && milkData.length > 0) {
-      const morning = milkData.reduce((sum, r) => sum + Number.parseFloat(r.morning_yield || 0), 0)
-      const midday = milkData.reduce((sum, r) => sum + Number.parseFloat(r.midday_yield || 0), 0)
-      const evening = milkData.reduce((sum, r) => sum + Number.parseFloat(r.evening_yield || 0), 0)
-      const total = milkData.reduce((sum, r) => sum + Number.parseFloat(r.total_yield || 0), 0)
-      const cowCount = milkData.length
-      
-      todayProduction.value = {
-        totalYield: total.toFixed(1),
-        totalCows: cowCount,
-        morning: morning.toFixed(1),
-        midday: midday.toFixed(1),
-        evening: evening.toFixed(1),
-        avgPerCow: cowCount > 0 ? (total / cowCount).toFixed(1) : '0'
-      }
-    } else {
-       // Reset if no data
-       todayProduction.value = {
-        totalYield: 0,
-        totalCows: 0,
-        morning: 0,
-        midday: 0,
-        evening: 0,
-        avgPerCow: 0
-      }
+    const token = await getAuthToken()
+    if (!token) return
+    const now = new Date()
+    const localDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+    const response = await $fetch(`/api/dashboard/summary?date=${localDate}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+    if (!response.success) throw new Error('Failed to fetch dashboard summary')
+
+    const data = response.data
+    dashboardCache.value = {
+      ...data,
+      userId,
+      fetchedAt: Date.now()
     }
-  } catch (e) {
-    console.error('Error fetching production:', e)
+    applyDashboardSummary(data)
+  } catch (error) {
+    console.error('Error loading dashboard summary:', error)
   } finally {
+    dashboardRefreshInFlight = false
+    loading.value = false
     loadingProduction.value = false
   }
 }
 
-const loadDashboardData = async () => {
-  loading.value = true
-  
-  try {
-     // Fetch cows first. Its authenticated API request also syncs the Clerk
-     // profile and ensures the user's farm exists before dependent requests.
-     const herd = await fetchCows()
-     cowsCount.value = herd.length
-     activeCowsCount.value = herd.filter(cow => cow.status === 'active').length
-
-     // Fetch independent dashboard data after the profile/farm bootstrap.
-     const [events] = await Promise.all([
-        fetchHealthAlerts(),
-        fetchTodayProductionData()
-     ])
-     upcomingEvents.value = events
-     healthAlertsCount.value = upcomingEvents.value.filter(e => e.type === 'overdue' || e.type === 'due_today').length
-     
-  } catch (e) {
-     console.error('Error loading dashboard:', e)
-  } finally {
-     loading.value = false
+function refreshWhenVisible() {
+  if (document.visibilityState === 'visible'
+    && Date.now() - dashboardCache.value.fetchedAt >= DASHBOARD_REFRESH_MS) {
+    void refreshDashboardData({ force: true })
   }
 }
 
 onMounted(async () => {
-  await loadDashboardData()
+  const userId = getCurrentUser()?.id || ''
+  if (dashboardCache.value.userId === userId && dashboardCache.value.fetchedAt) {
+    applyDashboardSummary(dashboardCache.value)
+    loading.value = false
+    loadingProduction.value = false
+  }
+  await refreshDashboardData({ showLoading: !dashboardCache.value.fetchedAt })
+  dashboardRefreshTimer = window.setInterval(() => {
+    if (document.visibilityState === 'visible') void refreshDashboardData({ force: true })
+  }, DASHBOARD_REFRESH_MS)
+  document.addEventListener('visibilitychange', refreshWhenVisible)
+  window.addEventListener('focus', refreshWhenVisible)
+})
+
+onBeforeUnmount(() => {
+  if (dashboardRefreshTimer) window.clearInterval(dashboardRefreshTimer)
+  document.removeEventListener('visibilitychange', refreshWhenVisible)
+  window.removeEventListener('focus', refreshWhenVisible)
 })
 
 // handler for modal save (top-level so template can call it)
@@ -517,7 +518,7 @@ const handleSave = async () => {
   selectedRecord.value = null
   preselectedCowId.value = null
   try {
-    await fetchTodayProductionData()
+    await refreshDashboardData({ force: true })
   } catch (e) { console.error('Failed to refresh production after save:', e); }
 }
 </script>
