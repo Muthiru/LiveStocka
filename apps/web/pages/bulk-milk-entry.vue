@@ -81,6 +81,7 @@
       <!-- Cow Selection -->
       <div class="border-t border-slate-100 pt-5">
         <label for="cow_select" class="mb-2 block text-sm font-semibold text-slate-700">Add cows to this entry</label>
+        <LoadingState v-if="loadingCows" :boxed="false" size="sm" text="Loading cows…" />
         <div class="flex flex-col gap-2 sm:flex-row">
           <select
             id="cow_select"
@@ -202,7 +203,9 @@
                 <div v-if="entry.id" class="mt-1 text-[10px] font-semibold uppercase tracking-wide text-[#626b4e]">Existing record</div>
               </td>
               <td v-if="showMorning" class="px-4 py-3">
+                <label class="sr-only" :for="`morning-yield-${entry.cow_id}`">{{ entry.cow_name }} morning milk yield in litres</label>
                 <input
+                  :id="`morning-yield-${entry.cow_id}`"
                   v-model="entry.morning_yield"
                   type="number"
                   step="0.01"
@@ -212,7 +215,9 @@
                 >
               </td>
               <td v-if="showMidday" class="px-4 py-3">
+                <label class="sr-only" :for="`midday-yield-${entry.cow_id}`">{{ entry.cow_name }} midday milk yield in litres</label>
                 <input
+                  :id="`midday-yield-${entry.cow_id}`"
                   v-model="entry.midday_yield"
                   type="number"
                   step="0.01"
@@ -222,7 +227,9 @@
                 >
               </td>
               <td v-if="showEvening" class="px-4 py-3">
+                <label class="sr-only" :for="`evening-yield-${entry.cow_id}`">{{ entry.cow_name }} evening milk yield in litres</label>
                 <input
+                  :id="`evening-yield-${entry.cow_id}`"
                   v-model="entry.evening_yield"
                   type="number"
                   step="0.01"
@@ -235,7 +242,9 @@
                 {{ calculateTotal(entry) }}
               </td>
                 <td class="px-4 py-3">
+                  <label class="sr-only" :for="`notes-${entry.cow_id}`">{{ entry.cow_name }} notes</label>
                   <input
+                    :id="`notes-${entry.cow_id}`"
                     v-model="entry.notes"
                     type="text"
                     placeholder="Optional notes"
@@ -317,9 +326,9 @@ const localTimeString = () => {
   return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
 }
 const currentHour = new Date().getHours()
-const defaultSession = currentHour >= 4 && currentHour < 11
-  ? 'morning'
-  : currentHour >= 11 && currentHour < 16 ? 'midday' : 'evening'
+let defaultSession = 'evening'
+if (currentHour >= 4 && currentHour < 11) defaultSession = 'morning'
+else if (currentHour >= 11 && currentHour < 16) defaultSession = 'midday'
 const entryDate = ref(localDateString())
 const sessionType = ref(defaultSession)
 const morningTime = ref('')
@@ -330,7 +339,7 @@ const allCows = ref([])
 const dateRecords = ref([])
 const selectedCowId = ref('')
 const loading = ref(false)
-const loadingCows = ref(false)
+const loadingCows = ref(true)
 const loadingDateRecords = ref(false)
 const savingCowIds = ref([])
 const isSavingAll = ref(false)
@@ -455,11 +464,7 @@ function addAllAvailableCows() {
 }
 
 function removeEntry(cowId) {
-  const entry = entries.value.find(e => e.cow_id === cowId)
   entries.value = entries.value.filter(e => e.cow_id !== cowId)
-  if (entry) {
-    // toast.info(`${entry.cow_name} removed`)
-  }
 }
 
 function clearEntryList() {
@@ -583,7 +588,7 @@ async function saveAllEntries() {
 
 // Watch date to refresh records
 watch(entryDate, () => {
-    loadDateRecords()
+    void loadDateRecords()
     // Optional: clear entries if date changes? Or keep them?
     // User might want to carry over list to another date? 
     // Usually bulk entry is for TODAY. Let's keep them but warn if data exists?
@@ -591,7 +596,7 @@ watch(entryDate, () => {
 }, { immediate: true })
 
 // Load cows on mount
-onMounted(() => {
-  loadAllCows()
+onMounted(async () => {
+  await loadAllCows()
 })
 </script>

@@ -1,8 +1,9 @@
 <template>
   <div class="grid grid-cols-[1fr_1fr_0.8fr] gap-2 rounded-xl border border-stone-200 bg-white p-2" :aria-label="label">
     <div>
-      <p class="mb-1 text-center text-[10px] font-semibold uppercase tracking-wide text-slate-400">Hour</p>
-      <div ref="hourColumn" class="h-28 snap-y snap-mandatory overflow-y-auto rounded-lg bg-stone-50 p-1 [scrollbar-width:thin]" role="group" aria-label="Hour">
+      <fieldset class="min-w-0">
+        <legend class="mb-1 w-full text-center text-[10px] font-semibold uppercase tracking-wide text-slate-400">Hour</legend>
+        <div ref="hourColumn" class="h-28 snap-y snap-mandatory overflow-y-auto rounded-lg bg-stone-50 p-1 [scrollbar-width:thin]">
         <button
           v-for="hour in hours"
           :key="hour"
@@ -14,12 +15,14 @@
         >
           {{ hour }}
         </button>
-      </div>
+        </div>
+      </fieldset>
     </div>
 
     <div>
-      <p class="mb-1 text-center text-[10px] font-semibold uppercase tracking-wide text-slate-400">Minute</p>
-      <div ref="minuteColumn" class="h-28 snap-y snap-mandatory overflow-y-auto rounded-lg bg-stone-50 p-1 [scrollbar-width:thin]" role="group" aria-label="Minute">
+      <fieldset class="min-w-0">
+        <legend class="mb-1 w-full text-center text-[10px] font-semibold uppercase tracking-wide text-slate-400">Minute</legend>
+        <div ref="minuteColumn" class="h-28 snap-y snap-mandatory overflow-y-auto rounded-lg bg-stone-50 p-1 [scrollbar-width:thin]">
         <button
           v-for="minute in minutes"
           :key="minute"
@@ -31,12 +34,14 @@
         >
           {{ minute }}
         </button>
-      </div>
+        </div>
+      </fieldset>
     </div>
 
     <div>
-      <p class="mb-1 text-center text-[10px] font-semibold uppercase tracking-wide text-slate-400">Period</p>
-      <div ref="periodColumn" class="h-28 snap-y snap-mandatory overflow-y-auto rounded-lg bg-stone-50 p-1 [scrollbar-width:thin]" role="group" aria-label="AM or PM">
+      <fieldset class="min-w-0">
+        <legend class="mb-1 w-full text-center text-[10px] font-semibold uppercase tracking-wide text-slate-400">Period</legend>
+        <div ref="periodColumn" class="h-28 snap-y snap-mandatory overflow-y-auto rounded-lg bg-stone-50 p-1 [scrollbar-width:thin]">
         <button
           v-for="period in periods"
           :key="period"
@@ -48,7 +53,8 @@
         >
           {{ period }}
         </button>
-      </div>
+        </div>
+      </fieldset>
     </div>
   </div>
 </template>
@@ -69,6 +75,7 @@ const emit = defineEmits<{
 
 const hours = Array.from({ length: 12 }, (_, index) => String(index + 1).padStart(2, '0'))
 const minutes = Array.from({ length: 60 }, (_, index) => String(index).padStart(2, '0'))
+const validMinutes = new Set(minutes)
 const periods = ['AM', 'PM']
 const hourColumn = ref<HTMLElement | null>(null)
 const minuteColumn = ref<HTMLElement | null>(null)
@@ -79,7 +86,7 @@ const parts = computed(() => {
   const hour24 = Number(hourValue) || 0
   return {
     hour: String((hour24 % 12) || 12).padStart(2, '0'),
-    minute: minutes.includes(minuteValue) ? minuteValue : '00',
+    minute: validMinutes.has(minuteValue) ? minuteValue : '00',
     period: hour24 >= 12 ? 'PM' : 'AM'
   }
 })
@@ -103,7 +110,15 @@ function setPart(part: 'hour' | 'minute' | 'period', value: string) {
 
 function centerSelectedOptions() {
   for (const column of [hourColumn.value, minuteColumn.value, periodColumn.value]) {
-    column?.querySelector<HTMLElement>('[aria-pressed="true"]')?.scrollIntoView({ block: 'center' })
+    const option = column?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    if (!column || !option) continue
+
+    const columnRect = column.getBoundingClientRect()
+    const optionRect = option.getBoundingClientRect()
+    column.scrollTo({
+      top: column.scrollTop + optionRect.top - columnRect.top - column.clientTop
+        - (column.clientHeight - option.clientHeight) / 2
+    })
   }
 }
 

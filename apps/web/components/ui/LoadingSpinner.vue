@@ -3,12 +3,12 @@
     <Icon 
       v-if="useIcon" 
       name="lucide:loader-2" 
-      class="animate-spin text-indigo-600 mx-auto" 
+      class="animate-spin text-[#626b4e] mx-auto"
       :class="sizeClass" 
     />
     <div 
       v-else 
-      class="inline-block animate-spin rounded-full border-b-2 border-indigo-600" 
+      class="inline-block animate-spin rounded-full border-b-2 border-b-[#626b4e]"
       :class="sizeClass"
     />
     <p v-if="text" class="mt-2 text-sm text-gray-500">{{ text }}</p>

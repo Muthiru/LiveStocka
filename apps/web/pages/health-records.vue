@@ -31,7 +31,7 @@
           <div class="flex items-center gap-3">
             <div class="rounded-2xl border border-white/80 bg-white/80 px-4 py-3 shadow-sm">
               <p class="text-xs font-medium text-slate-500">Records shown</p>
-              <p class="mt-1 text-2xl font-bold text-slate-900">{{ filteredRecords.length }}</p>
+              <p class="mt-1 text-2xl font-bold text-slate-900">{{ loading ? '—' : filteredRecords.length }}</p>
             </div>
             <UButton color="primary" icon="i-lucide-plus" size="lg" :disabled="cows.length === 0" @click="openAddModal()">Add health record</UButton>
           </div>
@@ -125,7 +125,25 @@
         </div>
       </div>
 
-      <LoadingState v-if="loading" text="Loading health records..." />
+      <output v-if="loading" class="block overflow-hidden rounded-2xl border border-[#e3e5dc] bg-white shadow-sm" aria-live="polite" aria-busy="true">
+        <div class="flex items-center gap-3 border-b border-[#ecece5] bg-[#fafaf7] px-4 py-4 sm:px-5">
+          <LoadingSpinner :use-icon="false" size="md" padding="none" class="text-[#626b4e]" />
+          <div>
+            <p class="text-sm font-semibold text-slate-800">Loading health records</p>
+            <p class="mt-0.5 text-xs text-slate-500">Gathering your herd’s care history…</p>
+          </div>
+        </div>
+        <div class="space-y-3 p-4 sm:p-5" aria-hidden="true">
+          <div v-for="item in 3" :key="item" class="flex items-center gap-4 rounded-xl border border-[#f0f0eb] px-3 py-4">
+            <span class="h-9 w-9 animate-pulse rounded-xl bg-[#edf0e8]" />
+            <div class="min-w-0 flex-1 space-y-2">
+              <span class="block h-3 w-1/3 animate-pulse rounded bg-[#edf0e8]" />
+              <span class="block h-3 w-2/3 animate-pulse rounded bg-[#f2f3ef]" />
+            </div>
+            <span class="hidden h-3 w-20 animate-pulse rounded bg-[#f2f3ef] sm:block" />
+          </div>
+        </div>
+      </output>
 
       <div v-else-if="recordsError" class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-center">
         <Icon name="lucide:cloud-alert" class="mx-auto h-8 w-8 text-rose-600" />
@@ -295,7 +313,8 @@ const router = useRouter()
 const { healthRecords, loading: recordsLoading, error: recordsError, fetchHealthRecords, deleteHealthRecord, getOverdueVaccinations } = useHealthRecords()
 const { cows, loading: cowsLoading, fetchCows } = useCows()
 
-const loading = computed(() => cowsLoading.value || recordsLoading.value)
+const initialLoading = ref(true)
+const loading = computed(() => initialLoading.value || cowsLoading.value || recordsLoading.value)
 
 const searchQuery = ref('')
 const filterStatus = ref('')
@@ -445,24 +464,28 @@ const handleSave = async () => {
 }
 
 onMounted(async () => {
-  await Promise.all([
-    fetchCows(),
-    fetchHealthRecords()
-  ])
+  try {
+    await Promise.all([
+      fetchCows(),
+      fetchHealthRecords()
+    ])
 
-  overdueVaccinations.value = await getOverdueVaccinations()
+    overdueVaccinations.value = await getOverdueVaccinations()
 
-  if (route.query.cowId) {
-    preselectedCowId.value = String(route.query.cowId)
-  }
-
-  if (route.query.add || route.query.cowId) {
-    showAddModal.value = true
-    try {
-      router.replace({ path: route.path, query: {} })
-    } catch (error) {
-      console.error('Failed to clear query params after opening health record modal:', error)
+    if (route.query.cowId) {
+      preselectedCowId.value = String(route.query.cowId)
     }
+
+    if (route.query.add || route.query.cowId) {
+      showAddModal.value = true
+      try {
+        await router.replace({ path: route.path, query: {} })
+      } catch (error) {
+        console.error('Failed to clear query params after opening health record modal:', error)
+      }
+    }
+  } finally {
+    initialLoading.value = false
   }
 })
 </script>

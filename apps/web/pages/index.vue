@@ -1,7 +1,7 @@
 <template>
-  <div class="flex min-h-screen items-center justify-center bg-gray-100">
-    <p class="text-gray-600">Opening your herd dashboard…</p>
-  </div>
+  <output class="flex min-h-screen items-center justify-center bg-gray-100" aria-live="polite" aria-busy="true">
+    <LoadingState :boxed="false" text="Opening your herd dashboard…" />
+  </output>
 </template>
 
 <script setup lang="ts">

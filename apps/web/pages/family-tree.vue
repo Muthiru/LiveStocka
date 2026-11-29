@@ -12,8 +12,8 @@
             <Icon name="lucide:chevron-down" class="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           </span>
         </label>
-        <button class="inline-flex items-center justify-center gap-2 rounded-xl border border-[#dfe2d8] bg-white px-3 py-2.5 text-sm font-medium text-[#4f5b44] shadow-sm transition hover:bg-[#f7f8f3] focus:outline-none focus:ring-2 focus:ring-[#727d62]/20" type="button" @click="refresh">
-          <Icon name="lucide:refresh-cw" class="h-4 w-4" />Refresh
+        <button class="inline-flex items-center justify-center gap-2 rounded-xl border border-[#dfe2d8] bg-white px-3 py-2.5 text-sm font-medium text-[#4f5b44] shadow-sm transition hover:bg-[#f7f8f3] focus:outline-none focus:ring-2 focus:ring-[#727d62]/20 disabled:cursor-wait disabled:opacity-60" type="button" :disabled="loadingCows" @click="refresh">
+          <Icon name="lucide:refresh-cw" class="h-4 w-4" :class="loadingCows ? 'animate-spin' : ''" />{{ loadingCows ? 'Refreshing…' : 'Refresh' }}
         </button>
       </div>
     </div>
@@ -33,7 +33,13 @@
           />
           <div v-else class="flex min-h-[calc(100dvh-12rem)] items-center justify-center px-4 py-8 sm:min-h-[calc(100dvh-10rem)]">
             <div v-if="loadingCows" class="rounded-2xl border border-[#e3e5dc] bg-white px-8 py-7 shadow-sm">
-              <LoadingState :boxed="false" text="Loading your herd…" size="sm" />
+              <LoadingState :boxed="false" :use-icon="false" text="Loading your herd…" size="sm" />
+            </div>
+            <div v-else-if="treeLoadError" class="w-full max-w-md rounded-2xl border border-rose-200 bg-white p-7 text-center shadow-sm sm:p-9" role="alert">
+              <Icon name="lucide:cloud-alert" class="mx-auto h-6 w-6 text-rose-600" />
+              <h2 class="mt-3 text-lg font-semibold text-slate-900">Your herd couldn’t be loaded</h2>
+              <p class="mt-1 text-sm text-slate-600">{{ treeLoadError }}</p>
+              <UButton class="mt-4" color="primary" icon="i-lucide-refresh-cw" @click="refresh">Try again</UButton>
             </div>
             <div v-else-if="allCows.length === 0" class="w-full max-w-md rounded-2xl border border-[#e3e5dc] bg-white p-7 text-center shadow-sm sm:p-9">
               <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#f0f2ea] text-[#667255]"><Icon name="lucide:users-round" class="h-5 w-5" /></span>
@@ -47,7 +53,7 @@
               <p class="mt-1 text-sm text-slate-600">Your family tree will appear here.</p>
             </div>
           </div>
-          <template #fallback><div class="flex min-h-96 items-center justify-center"><LoadingState :boxed="false" text="Preparing family tree…" /></div></template>
+          <template #fallback><output class="flex min-h-96 items-center justify-center" aria-live="polite" aria-busy="true"><LoadingState :boxed="false" :use-icon="false" text="Preparing family tree…" /></output></template>
         </ClientOnly>
       </div>
 
@@ -137,6 +143,7 @@
 
 <script setup lang="ts">
 import type { Cow } from '~/types'
+import { getErrorMessage } from '~/utils/errorHandler'
 import { cowBreeds } from '~/utils/cowBreeds'
 
 definePageMeta({
@@ -144,14 +151,15 @@ definePageMeta({
   middleware: 'auth'
 })
 
-const { fetchCows, linkCowParent } = useCows()
+const { fetchCows, linkCowParent, error: cowsFetchError } = useCows()
 const toast = useAppToast()
 
 // State
 const rootCowId = ref('')
 const selectedId = ref('')
 const allCows = ref<Cow[]>([])
-const loadingCows = ref(false)
+const loadingCows = ref(true)
+const treeLoadError = ref('')
 const parentDialog = ref<{ cowId: string; role: 'sire' | 'dam'; name?: string } | null>(null)
 const parentMode = ref<'external' | 'existing'>('external')
 const externalParentName = ref('')
@@ -180,10 +188,14 @@ watch(rootCowId, () => { selectedId.value = '' })
 // Methods
 const loadCows = async () => {
   loadingCows.value = true
+  treeLoadError.value = ''
   try {
-    allCows.value = await fetchCows({ includeExternal: true })
-  } catch (e) {
-    console.error('Failed to load cows', e)
+    const cows = await fetchCows({ includeExternal: true })
+    if (cowsFetchError.value) throw new Error(cowsFetchError.value)
+    allCows.value = cows
+  } catch (error: unknown) {
+    treeLoadError.value = getErrorMessage(error)
+    console.error('Failed to load cows', error)
   } finally {
     loadingCows.value = false
   }
@@ -236,13 +248,7 @@ const saveParent = async () => {
   }
 }
 
-const refresh = () => {
-  const currentRoot = rootCowId.value
-  rootCowId.value = ''
-  setTimeout(() => {
-    rootCowId.value = currentRoot
-  }, 100)
-}
+const refresh = async () => await loadCows()
 
 const route = useRoute()
 
