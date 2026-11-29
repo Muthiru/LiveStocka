@@ -7,6 +7,8 @@ const MAX_HISTORY_MESSAGE_LENGTH = 1_200
 const MAX_REQUEST_BYTES = 20_000
 const GEMINI_TIMEOUT_MS = 45_000
 const GEMINI_MAX_OUTPUT_TOKENS = 350
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite'
+const DEFAULT_GEMINI_FALLBACK_MODEL = DEFAULT_GEMINI_MODEL
 
 type HistoryMessage = {
   role: 'user' | 'assistant'
@@ -174,6 +176,17 @@ function getAuthenticatedFarm(event: H3Event): { userId: string; farmId: string 
   return { userId, farmId }
 }
 
+function getCasualReply(question: string): string | null {
+  const normalized = question.trim().toLowerCase().replace(/[.!?]+$/u, '')
+  if (/^(hi|hello|hey|hiya|howdy|good morning|good afternoon|good evening)$/u.test(normalized)) {
+    return 'Hi! I’m Bee. What would you like to know about your herd?'
+  }
+  if (/^(thanks|thank you|thx)$/u.test(normalized)) {
+    return 'You’re welcome! Ask me anytime about your herd.'
+  }
+  return null
+}
+
 async function readAssistantRequest(event: H3Event): Promise<{ question: string; history: HistoryMessage[] }> {
   const contentLength = Number(getHeader(event, 'content-length'))
   if (Number.isFinite(contentLength) && contentLength > MAX_REQUEST_BYTES) {
@@ -276,9 +289,9 @@ function createAssistantInput(question: string, history: HistoryMessage[], conte
   ].join('\n\n')
 }
 
-function getGeminiRequestBody(input: string) {
+function getGeminiRequestBody(input: string, model: string) {
   return {
-    model: process.env.GEMINI_MODEL || 'gemini-3.8-flash',
+    model,
     input,
     system_instruction: systemInstruction,
     generation_config: { max_output_tokens: GEMINI_MAX_OUTPUT_TOKENS },
@@ -286,15 +299,15 @@ function getGeminiRequestBody(input: string) {
   }
 }
 
-async function requestGemini(input: string, apiKey: string): Promise<Response> {
+async function requestGemini(input: string, apiKey: string, model: string, timeoutMs = GEMINI_TIMEOUT_MS): Promise<Response> {
   return fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'x-goog-api-key': apiKey
     },
-    body: JSON.stringify(getGeminiRequestBody(input)),
-    signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS)
+    body: JSON.stringify(getGeminiRequestBody(input, model)),
+    signal: AbortSignal.timeout(timeoutMs)
   })
 }
 
@@ -322,31 +335,51 @@ async function logGeminiError(response: Response, apiKey: string) {
 
 async function throwGeminiResponseError(response: Response, apiKey: string): Promise<never> {
   await logGeminiError(response, apiKey)
-  if (response.status === 429) {
+  if (response.status === 429 || response.status === 503) {
     throw createError({ statusCode: 503, statusMessage: 'The AI service is busy right now. Please try again shortly.' })
   }
   throw createError({ statusCode: 502, statusMessage: 'The herd assistant could not answer right now. Please try again.' })
 }
 
 async function getGeminiAnswer(input: string, apiKey: string): Promise<string> {
-  let geminiResponse: Response
-  try {
-    geminiResponse = await requestGemini(input, apiKey)
-  } catch (error: unknown) {
-    console.error('Gemini herd assistant request failed:', error instanceof Error ? error.name : 'Unknown error')
-    const timedOut = error instanceof Error && error.name === 'TimeoutError'
-    throw createError({
-      statusCode: timedOut ? 504 : 502,
-      statusMessage: timedOut ? 'The herd assistant took too long to respond. Please try again.' : 'The herd assistant is temporarily unavailable. Please try again.'
-    })
+  const primaryModel = process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL
+  const configuredFallbackModel = process.env.GEMINI_FALLBACK_MODEL || DEFAULT_GEMINI_FALLBACK_MODEL
+  const fallbackModel = primaryModel === configuredFallbackModel ? 'gemini-3.8-flash' : configuredFallbackModel
+  const models = primaryModel === fallbackModel ? [primaryModel] : [primaryModel, fallbackModel]
+  const startedAt = Date.now()
+
+  for (const [index, model] of models.entries()) {
+    const remainingMs = 50_000 - (Date.now() - startedAt)
+    if (remainingMs <= 1_000) break
+    try {
+      const geminiResponse = await requestGemini(input, apiKey, model, Math.min(GEMINI_TIMEOUT_MS, remainingMs))
+      if (geminiResponse.ok) {
+        const interaction = await geminiResponse.json() as InteractionResponse
+        return getInteractionText(interaction)
+      }
+
+      if (geminiResponse.status === 503 && index < models.length - 1) {
+        await logGeminiError(geminiResponse, apiKey)
+        console.warn('Gemini herd assistant switching to fallback model after service overload:', { model, fallbackModel })
+        continue
+      }
+      return throwGeminiResponseError(geminiResponse, apiKey)
+    } catch (error: unknown) {
+      if (error && typeof error === 'object' && 'statusCode' in error) throw error
+      console.error('Gemini herd assistant request failed:', {
+        error: error instanceof Error ? error.name : 'Unknown error',
+        model,
+        elapsedMs: Date.now() - startedAt
+      })
+      const timedOut = error instanceof Error && error.name === 'TimeoutError'
+      throw createError({
+        statusCode: timedOut ? 504 : 502,
+        statusMessage: timedOut ? 'The herd assistant took too long to respond. Please try again.' : 'The herd assistant is temporarily unavailable. Please try again.'
+      })
+    }
   }
 
-  if (!geminiResponse.ok) {
-    return throwGeminiResponseError(geminiResponse, apiKey)
-  }
-
-  const interaction = await geminiResponse.json() as InteractionResponse
-  return getInteractionText(interaction)
+  throw createError({ statusCode: 503, statusMessage: 'The AI service is busy right now. Please try again shortly.' })
 }
 
 export default defineEventHandler(async (event) => {
@@ -354,6 +387,9 @@ export default defineEventHandler(async (event) => {
 
   const { userId, farmId } = getAuthenticatedFarm(event)
   const { question, history } = await readAssistantRequest(event)
+  const casualReply = getCasualReply(question)
+  if (casualReply) return { answer: casualReply }
+
   const apiKey = process.env.GEMINI_API_KEY
   if (!apiKey) {
     throw createError({
