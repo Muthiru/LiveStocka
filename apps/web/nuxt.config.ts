@@ -45,6 +45,9 @@ export default defineNuxtConfig({
   },
   nitro: {
     preset: process.env.VERCEL ? 'vercel' : undefined,
+    vercel: {
+      functions: { maxDuration: 60 }
+    },
     externals: {
       inline: [
         '@iconify/utils',
